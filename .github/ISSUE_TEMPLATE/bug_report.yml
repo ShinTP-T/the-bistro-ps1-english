@@ -1,0 +1,43 @@
+name: Bug report
+description: Text, display or start problems in the English Edition, and results on emulators or consoles.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Game files, disc images and BIOS files must not be attached or linked.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of report
+      options:
+        - Untranslated, wrong or awkward text
+        - Text cut off or overlapping
+        - Picture or display problem
+        - Problem with the patch program
+        - The game stops or does not start
+        - Result on a console or an emulator not yet tested
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Description
+      description: The screen, the restaurant style (Western, Italian or French), the steps and the result. A screenshot is helpful.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Emulator or console
+      placeholder: for example DuckStation on Windows 11, or the console model and method
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the English Edition
+      placeholder: 1.0.0
+    validations:
+      required: true

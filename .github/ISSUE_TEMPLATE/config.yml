@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Player's Manual
+    url: https://github.com/ShinTP-T/the-bistro-ps1-english/blob/main/manual/bistro_manual.md
+    about: Quick start, description of the screens and troubleshooting.

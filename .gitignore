@@ -1,0 +1,23 @@
+# Game data and anything built from it never goes in git
+work/
+build/
+dist/
+private-extracted/
+*.bin
+*.cue
+*.iso
+*.img
+*.chd
+*.pbp
+*.str
+*.xa
+*.tim
+*.mcd
+*.mcr
+*.state
+*.ram
+*.exe
+*.zip
+*.7z
+__pycache__/
+*.pyc
