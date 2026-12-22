@@ -49,7 +49,7 @@ remain the same.
 
 ## Patch
 
-The patch is not a general difference between two images, because such a file would contain packed pictures of the original. It
+The patch of this project is not a general difference between two images; the files in the common formats (xdelta, PPF, BPS) are. It
 describes each changed archive piece in unpacked form: parts to be copied from the player's disc, the new data of this project, and
 the pattern of the packing without its content. The patch program unpacks the original piece, applies the changes and packs it again. The
 result is compared with the known checksum before anything is written.

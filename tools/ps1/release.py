@@ -1,6 +1,6 @@
 """Make and check the release files in dist/.
 
-usage: release.py <build folder>                  from a finished build (build.py): makes the patch, tests it, then as below
+usage: release.py <build folder>                  from a finished build (build.py): makes the patch and the common formats, tests them, then as below
        release.py --patch <file.patch>            from a published patch: gives the identical program for Windows
 Checks: no private detail and no Japanese text in the files of the repository and of the release. Needs numpy for the first form."""
 import hashlib
@@ -71,15 +71,18 @@ def main():
     dist.mkdir(exist_ok=True)
     (dist / "SHA256SUMS").write_text("not finished\n")
     stem = f"{game.SHORT}-{game.VERSION}"
-    patch = dist / f"{stem}.patch"
+    patch, common = dist / f"{stem}.patch", []
     if sys.argv[1] == "--patch":
         if Path(sys.argv[2]).resolve() != patch.resolve():
             shutil.copy(sys.argv[2], patch)
     else:
         subprocess.run([sys.executable, "-I", "-X", "utf8", str(Path(__file__).with_name("patch.py")), sys.argv[1], str(patch)], check=True)
+        common = [dist / f"{stem}{e}" for e in (".xdelta", ".ppf", ".bps")]
+        subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("common_patches.py")), str(game.TRACK1),
+                        str(Path(sys.argv[1]) / game.TRACK1.name), str(dist / stem), f"{game.TITLE} {game.VERSION}"], check=True)
     exe = dist / f"{stem}.exe"
     build_patcher.build(patch, exe)
-    files = [exe, patch]
+    files = [exe, patch, *common]
     for source, name in ((Path(__file__).with_name("apply.py"), "apply.py"), (ROOT / "LICENSE.md", "LICENSE.md"), (ROOT / "docs" / "third_party.md", "THIRD-PARTY.txt")):
         shutil.copyfile(source, dist / name)
         files.append(dist / name)

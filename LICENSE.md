@@ -24,5 +24,5 @@ endorsed by Syscom Entertainment.
   **Creative Commons Attribution 4.0 International** (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/), to the extent that
   the project holds rights in them. Credit "JWS, The Bistro: Masters of Food & Wine - English Edition".
 - **The game** (its program, text, pictures, music and movies) belongs to its owners and is not covered by this licence. The
-  screenshots in `docs/media/` show the game. Nothing else from the game is in this repository or in the release: the patch
-  programs rebuild the English disc image from the player's own copy.
+  screenshots in `docs/media/` show the game. The patch files in the formats xdelta, PPF and BPS also hold parts of
+  changed game files in packed form, which are not covered either. The game itself is neither in this repository nor in the release.

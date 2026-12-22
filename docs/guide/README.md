@@ -16,6 +16,6 @@
 
 ## General notes
 
-- The download contains no material from the game. The patch program reads a copy of the game that the player owns and writes a new
+- The download does not contain the game. The patch program reads a copy of the game that the player owns and writes a new
   disc image. The copy is only read.
 - Bug reports and suggestions are made on the project's [issue page](../../../../issues).

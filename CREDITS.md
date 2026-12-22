@@ -8,8 +8,8 @@ owners.
 This is an unofficial fan project. It is not affiliated with or endorsed by Syscom Entertainment or Sony Interactive
 Entertainment. All trademarks belong to their owners.
 
-The release contains no game files. It holds only the changes that this project makes (text, code and lettering) and rebuilds
-everything else from a copy of the game that the player owns.
+The release does not contain the game. It holds the changes that this project makes (text, code and lettering) and takes everything
+else from a copy of the game that the player owns.
 
 ## Project
 
@@ -28,5 +28,6 @@ Sans, Open Sans Condensed, PT Serif and Roboto Condensed. Their licences are lis
 - **Python** with `numpy`, `Pillow` and `capstone`: the project's own build and analysis tools.
 - **.NET Framework C# compiler**, included in Windows: the patch program.
 - **PCSX-Redux** (with OpenBIOS) and **DuckStation**: tests.
+- **xdelta3**, **Flips** and **RomPatcher.js**: creation and tests of the patches in the common formats.
 
 None of these tools is part of the release.

@@ -39,8 +39,7 @@ No earlier English translation is known. This project translates the Japanese ed
 from a copy of the game that the player owns.
 
 > [!IMPORTANT]
-> A disc image of the player's own copy of the Japanese edition (SLPS-02294) is required. Nothing from the game is included in the
-> download. This is an unofficial fan project, not affiliated with or endorsed by Syscom Entertainment or Sony Interactive
+> A disc image of the player's own copy of the Japanese edition (SLPS-02294) is required. The download does not contain the game. This is an unofficial fan project, not affiliated with or endorsed by Syscom Entertainment or Sony Interactive
 > Entertainment.
 
 > [!NOTE]
@@ -56,8 +55,9 @@ from a copy of the game that the player owns.
 | **4. Create the image** | Choose **Create image**. The English disc image is written to a new folder within a few seconds. |
 | **5. Play** | Open the new CUE file in an emulator. |
 
-For systems other than Windows, the release contains a Python program that creates the identical image. Supported copies, checksums and
-both programs are described in [Creating the English disc image](docs/guide/installing.md).
+For systems other than Windows, the release contains a Python program that creates the identical image. The release also contains the
+patch in the common formats **xdelta**, **PPF** and **BPS** for use with other patch programs. Supported copies, checksums and
+all methods are described in [Creating the English disc image](docs/guide/installing.md).
 
 ## System requirements
 
@@ -196,8 +196,10 @@ flowchart LR
     D --> E["English disc image<br><sub>BIN and CUE</sub>"]
 ```
 
-The release contains a patch and no game files. The patch consists of instructions for copying from the player's own disc and of the
-data created by this project. A check during the build searches the new data for sequences of
+The release does not contain the game. The patch of this project (`.patch`, also contained in the Windows program) consists of
+instructions for copying from the player's own disc and of the data created by this project. The files in the common formats store the
+changed bytes of the data track, so they also hold parts of the changed game files in packed form. A check during the build of the
+project's own patch searches the new data for sequences of
 32 or more bytes of the original game; only empty areas and a standard sequence of processor instructions are exempt.
 
 <details>

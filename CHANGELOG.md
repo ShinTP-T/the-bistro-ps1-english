@@ -3,8 +3,7 @@
 ## [1.0.0] - 2026-12-22
 
 The first public release of the English Edition: a complete English translation of *The Bistro: Ryouri & Wine no Shokunintachi*
-(Syscom Entertainment, 2000) for PlayStation. The patch program creates the English disc image from the player's own copy; no game
-data is included.
+(Syscom Entertainment, 2000) for PlayStation. The patch program creates the English disc image from the player's own copy.
 
 ### Translation
 
@@ -24,3 +23,4 @@ data is included.
 
 - The patch changes files in place, and the checksums of every changed sector are rebuilt.
 - The patch is available as a program for Windows and as a Python program for other systems. Both create the identical image.
+- The patch is also available in the formats xdelta, PPF and BPS for the data track.
