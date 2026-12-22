@@ -7,12 +7,12 @@
 
 ## Emulators
 
-The CUE file of the English image is opened in the emulator. The following emulators were tested on Windows 11:
+The CUE, CHD or CCD file of the English image is opened in the emulator. The following emulators were tested on Windows 11:
 
 | Emulator | Result |
 |---|---|
 | **PCSX-Redux** (with OpenBIOS) | Tested in all three restaurants: setting up, opening hours, evening menu, end of the month, events, bankruptcy, ending, saving and loading, catalogs and wine school. Events, the end of a month, bankruptcy and the ending were started by changing values in memory. |
-| **DuckStation** | Tested: start, the beginning of the first day in all three restaurants, and the wine catalog |
+| **DuckStation** | Tested with version 1.0.0: start, the beginning of the first day in all three restaurants, and the wine catalog |
 
 Other emulators have not been tested.
 

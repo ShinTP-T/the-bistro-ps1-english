@@ -1,0 +1,61 @@
+[Funds of 90 million yen]
+Type = Gameshark
+Activation = EndFrame
+Description = The funds of the restaurant stay at 90,000,000 yen.
+D0010448 0004
+800C8558 4A80
+D0010448 0004
+800C855A 055D
+D0010448 0009
+800D1078 4A80
+D0010448 0009
+800D107A 055D
+D0010448 0008
+800D56D0 4A80
+D0010448 0008
+800D56D2 055D
+
+[Sales of the day 3 million yen]
+Type = Gameshark
+Activation = EndFrame
+Description = The sales of the current day stay at 3,000,000 yen.
+D0010448 0004
+800C8534 C6C0
+D0010448 0004
+800C8536 002D
+D0010448 0009
+800D1054 C6C0
+D0010448 0009
+800D1056 002D
+D0010448 0008
+800D56AC C6C0
+D0010448 0008
+800D56AE 002D
+
+[No dirt]
+Type = Gameshark
+Activation = EndFrame
+Description = The restaurant stays clean without cleaning.
+D0010448 0004
+300C85E8 0000
+D0010448 0009
+300D1108 0000
+D0010448 0008
+300D5760 0000
+
+[The clock stands still]
+Type = Gameshark
+Activation = EndFrame
+Description = The time of day does not advance to the next hour while the code is active, no further guests arrive during this time.
+D0010448 0004
+300C8451 0000
+D0010448 0009
+300D0F71 0000
+D0010448 0008
+300D55C9 0000
+
+[All places completed]
+Type = Gameshark
+Activation = Manual
+Description = All fifteen restaurant places carry the mark "CLEAR!" in the choice of a place. To be used at the title screen, before a new game.
+80010456 7FFF

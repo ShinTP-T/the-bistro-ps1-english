@@ -71,6 +71,17 @@ def load(path=Path(__file__).with_name("font_sans.txt")):
     return out
 
 
+def numbers(path=Path(__file__).with_name("font_numbers.txt")):
+    """-> sign: rows, for cells of 8 pixels"""
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("= "):
+            out[line[2:]] = rows = []
+        elif line and not line.startswith(";"):
+            rows.append(line)
+    return out
+
+
 def table(glyphs):
     widths, data = bytearray(GLYPHS), bytearray()
     back = {v: k for k, v in CODE.items()}

@@ -3,8 +3,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TITLE = "The Bistro: Masters of Food & Wine"
+EARLIER = {"5041e884b4b0fe404b3d87131fb132b5e9224e56": "1.0.0"}      # SHA-1 of track 1 of the published versions
+OWNER = "Syscom Entertainment"
+MANUALS = "manual/bistro_manual.md",                             # published under this name since 1.0.0
 REPO = "the-bistro-ps1-english"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SERIAL = "SLPS-02294"
 SHORT = "TheBistro-PS1-English"                                # release files
 OUT = "The Bistro - Masters of Food & Wine (English)"      # name of the finished image
@@ -18,6 +21,9 @@ TRACKS = {                                  # file name -> (size, sha1); the kno
     f"{STEM} (Track 3).bin": (50885520, "d5610aa26d456e0a0aec55bb861ffbba6e503028"),
 }
 FILES = ROOT / "private-extracted" / "files"
+SEPARATORS = "\uff20\uff32\u3000|"                          # signs of the game between texts, no letters (letters.py)
+CODEC, ARCHIVES = "lz", (".BIN",)                           # packing of the pieces, see formats.py
+MOVABLE = (".BIN",)                                         # files that disc.grow may move: the game finds them by name
 
 # Changes of single instructions: program -> (address, original word, new word)
 PATCHES = {

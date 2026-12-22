@@ -68,8 +68,9 @@ def pack(d):
 
 def container(b):
     """-> list of (offset, unpacked data or None); .BIN files start with a table of u32 offsets."""
-    n, = struct.unpack_from("<I", b)
-    out = []
+    n, out = struct.unpack_from("<I", b)[0], []
+    if n % 4 or n > len(b):                     # not such an archive
+        return out
     for a in struct.unpack_from(f"<{n // 4}I", b):
         try:
             out.append((a, unpack(b, a)[0]))

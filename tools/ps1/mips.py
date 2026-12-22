@@ -129,7 +129,7 @@ def assemble(source, base, symbols):
 
 
 def pairs(words, start, end, gp):
-    """Addresses that a function loads or uses: lui with a following signed low half, or gp-relative. -> list of (address, instruction)"""
+    """Addresses that a function loads or uses: lui with a following low half (signed, or ori), or gp-relative. -> list of (address, instruction)"""
     high, out = {}, []
     for w in words[start:end]:
         op, rs, rt, rd = w >> 26, w >> 21 & 31, w >> 16 & 31, w >> 11 & 31
@@ -149,6 +149,24 @@ def pairs(words, start, end, gp):
                 high.pop(rt, None)
                 if op == 9 and at is not None:
                     high[rt] = at
+        elif op == 13:                                      # lui + ori: the low half has no sign
+            at = high[rs] | w & 0xFFFF if rs in high and not high[rs] & 0xFFFF else None
+            high.pop(rt, None)
+            if at is not None:
+                out.append((at, w))
+                high[rt] = at
         elif 8 <= op < 15:
             high.pop(rt, None)
     return out
+
+
+def code_area(b):
+    """First and last byte of the machine code: from the first stack frame to the last return. Words there are not text."""
+    words = struct.unpack(f"<{len(b) // 4}I", b[:len(b) // 4 * 4])
+    frames = [k for k, w in enumerate(words) if w >> 16 == 0x27BD and w & 0x8000]
+    ends = [k for k, w in enumerate(words) if w == 0x03E00008]
+    for k in range(len(ends) - 1, 0, -1):                     # a few words of data more than 64 KB behind the code can look like a return
+        if ends[k] - ends[k - 1] > 0x4000 and len(ends) - k < 10:
+            ends = ends[:k]
+            break
+    return (frames[0] * 4, ends[-1] * 4 + 8) if frames and ends else (0, 0)

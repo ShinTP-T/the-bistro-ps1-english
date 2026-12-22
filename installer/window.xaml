@@ -1,0 +1,124 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Width="880" Height="616" ResizeMode="CanMinimize" WindowStyle="None" WindowStartupLocation="CenterScreen" Background="#120A1C" AllowDrop="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="#FFFFFF" TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <!-- Glass: soft light in the colours of the sunset (and the blurred title picture of the player's disc), over it clear panes with a bright upper edge. No pictures are included. -->
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="0" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+  <Window.Resources>
+    <LinearGradientBrush x:Key="Sunset" StartPoint="0,0" EndPoint="1,0">
+      <GradientStop Offset="0" Color="#8E9BFF"/><GradientStop Offset="0.3" Color="#C08BFF"/><GradientStop Offset="0.62" Color="#FF86C8"/><GradientStop Offset="1" Color="#FFC58A"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Pane" StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#24FFFFFF"/><GradientStop Offset="1" Color="#12FFFFFF"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Edge" StartPoint="0,0" EndPoint="0.25,1"><GradientStop Offset="0" Color="#70FFFFFF"/><GradientStop Offset="0.35" Color="#26FFFFFF"/><GradientStop Offset="1" Color="#1CFFFFFF"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Soft" StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#3DFFFFFF"/><GradientStop Offset="1" Color="#24FFFFFF"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="SoftOver" StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#5CFFFFFF"/><GradientStop Offset="1" Color="#3DFFFFFF"/></LinearGradientBrush>
+    <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="20" RadiusY="20" Stroke="#E6FFFFFF" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="FocusCard"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="15" RadiusY="15" Stroke="#E6FFFFFF" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="Height" Value="34"/><Setter Property="Padding" Value="16,0"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" Background="{StaticResource Soft}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="17"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SoftOver}"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Background" Value="#14FFFFFF"/><Setter Property="Foreground" Value="#99FFFFFF"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Height" Value="42"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#22102E"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Border x:Name="b" CornerRadius="21" Background="{StaticResource Sunset}"><Border.Effect><DropShadowEffect x:Name="glow" ShadowDepth="3" Direction="270" BlurRadius="18" Color="#000000" Opacity="0.35"/></Border.Effect></Border>
+          <Border x:Name="shine" CornerRadius="21" BorderThickness="1" IsHitTestVisible="False">
+            <Border.BorderBrush><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#D9FFFFFF"/><GradientStop Offset="0.5" Color="#40FFFFFF"/><GradientStop Offset="1" Color="#59FFFFFF"/></LinearGradientBrush></Border.BorderBrush>
+            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#73FFFFFF"/><GradientStop Offset="0.55" Color="#1AFFFFFF"/><GradientStop Offset="1" Color="#00FFFFFF"/></LinearGradientBrush></Border.Background></Border>
+          <ContentPresenter Margin="26,0" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/></Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="shine" Property="Opacity" Value="1.6"/><Setter TargetName="b" Property="Opacity" Value="0.92"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Background" Value="#1FFFFFFF"/><Setter TargetName="b" Property="Effect" Value="{x:Null}"/><Setter TargetName="shine" Property="Opacity" Value="0.25"/><Setter Property="Foreground" Value="#A6FFFFFF"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="46"/><Setter Property="Height" Value="36"/><Setter Property="Foreground" Value="#CCFFFFFF"/><Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="10"/>
+      <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Tag" Value="#26FFFFFF"/><Setter Property="IsTabStop" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="CaretBrush" Value="#FFFFFF"/><Setter Property="SelectionBrush" Value="#C08BFF"/><Setter Property="Height" Value="34"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="b" Background="#59000000" BorderBrush="#66FFFFFF" BorderThickness="1" CornerRadius="10"><ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#F2FFFFFF"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="BorderBrush" Value="#26FFFFFF"/><Setter Property="Foreground" Value="#CCFFFFFF"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Card" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusCard}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" Background="#12FFFFFF" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="12,9">
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Ellipse x:Name="ring" Width="16" Height="16" Stroke="#B3FFFFFF" StrokeThickness="1.25" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,1,0,0"/>
+            <Path x:Name="tick" Data="M 4.6,9.3 L 7.1,11.8 L 11.6,6.6" Stroke="#22102E" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
+            <ContentPresenter Grid.Column="1"/></Grid></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#26FFFFFF"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Soft}"/><Setter TargetName="b" Property="BorderBrush" Value="#A6FFFFFF"/><Setter TargetName="ring" Property="Stroke" Value="{x:Null}"/><Setter TargetName="ring" Property="Fill" Value="#FFFFFF"/><Setter TargetName="tick" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Panel" TargetType="Border"><Setter Property="Background" Value="{StaticResource Pane}"/><Setter Property="BorderBrush" Value="{StaticResource Edge}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="18"/><Setter Property="Padding" Value="18,13,18,16"/><Setter Property="Margin" Value="24,0,24,10"/></Style>
+    <Style x:Key="Step" TargetType="Label"><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="0"/></Style>
+    <Style x:Key="Number" TargetType="AccessText"><Setter Property="Width" Value="20"/><Setter Property="Foreground" Value="#CCFFFFFF"/></Style>
+  </Window.Resources>
+  <Viewbox Stretch="Uniform" StretchDirection="DownOnly"><Grid x:Name="root" Background="#120A1C" Width="880" Height="616" ClipToBounds="True">
+    <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="100"/><RowDefinition/><RowDefinition Height="76"/></Grid.RowDefinitions>
+    <Grid Grid.RowSpan="4" IsHitTestVisible="False" ClipToBounds="True">
+      <Rectangle><Rectangle.Fill><RadialGradientBrush Center="0.1,0.05" GradientOrigin="0.1,0.05" RadiusX="0.7" RadiusY="0.85"><GradientStop Offset="0" Color="#C85A46D8"/><GradientStop Offset="0.5" Color="#5A5A46D8"/><GradientStop Offset="1" Color="#005A46D8"/></RadialGradientBrush></Rectangle.Fill></Rectangle>
+      <Rectangle><Rectangle.Fill><RadialGradientBrush Center="0.72,0.35" GradientOrigin="0.72,0.35" RadiusX="0.6" RadiusY="0.75"><GradientStop Offset="0" Color="#A0A83AA8"/><GradientStop Offset="0.5" Color="#48A83AA8"/><GradientStop Offset="1" Color="#00A83AA8"/></RadialGradientBrush></Rectangle.Fill></Rectangle>
+      <Rectangle><Rectangle.Fill><RadialGradientBrush Center="1,1" GradientOrigin="1,1" RadiusX="0.6" RadiusY="0.7"><GradientStop Offset="0" Color="#A8D9704A"/><GradientStop Offset="0.5" Color="#46D9704A"/><GradientStop Offset="1" Color="#00D9704A"/></RadialGradientBrush></Rectangle.Fill></Rectangle>
+      <Rectangle><Rectangle.Fill><RadialGradientBrush Center="0.05,1" GradientOrigin="0.05,1" RadiusX="0.55" RadiusY="0.6"><GradientStop Offset="0" Color="#90305CC8"/><GradientStop Offset="0.5" Color="#3C305CC8"/><GradientStop Offset="1" Color="#00305CC8"/></RadialGradientBrush></Rectangle.Fill></Rectangle>
+      <Image x:Name="art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-60" Opacity="0"><Image.Effect><BlurEffect Radius="70" RenderingBias="Quality"/></Image.Effect></Image>
+      <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#33100818"/><GradientStop Offset="1" Color="#66100818"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+    </Grid>
+    <TextBlock x:Name="bar" Margin="24,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="#CCFFFFFF" IsHitTestVisible="False"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button x:Name="small" Style="{StaticResource Caption}" Content="&#xE921;" AutomationProperties.Name="Minimize"/>
+      <Button x:Name="close" Style="{StaticResource Caption}" Tag="#C42B1C" Content="&#xE8BB;" AutomationProperties.Name="Close"/>
+    </StackPanel>
+    <StackPanel Grid.Row="1" Margin="24,8,200,0">
+      <Viewbox Height="46" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+        <TextBlock x:Name="title" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="34" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+      </Viewbox>
+      <TextBlock x:Name="sub" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="17" Foreground="#D9FFFFFF" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+    <Border x:Name="frame" Grid.RowSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,14" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="12" Background="{StaticResource Pane}" Padding="5" Visibility="Collapsed" IsHitTestVisible="False">
+      <Border x:Name="cover" Width="116" Height="74" CornerRadius="8"/></Border>
+    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+      <Border Style="{StaticResource Panel}"><StackPanel>
+        <DockPanel><Label x:Name="step1" Style="{StaticResource Step}" Target="{Binding ElementName=source}"><StackPanel Orientation="Horizontal"><AccessText Text="_1" Style="{StaticResource Number}"/><TextBlock Text="Copy of the game"/></StackPanel></Label><TextBlock Foreground="#CCFFFFFF" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" Text="CUE, BIN, IMG, CCD, MDS, NRG or CHD, also inside a ZIP, 7Z or RAR file"/></DockPanel>
+        <DockPanel Margin="0,9,0,0"><Button x:Name="open" DockPanel.Dock="Right" Margin="10,0,0,0" Width="104" Content="_Browse..." AutomationProperties.Name="Select the copy of the game"/><TextBox x:Name="source" AutomationProperties.Name="Copy of the game"/></DockPanel>
+        <TextBlock x:Name="found" Margin="0,7,0,0" FontSize="13" Foreground="#D9FFFFFF" TextWrapping="Wrap" MinHeight="18" MaxHeight="36" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+        <Label Style="{StaticResource Step}"><StackPanel Orientation="Horizontal"><AccessText Text="2" Style="{StaticResource Number}"/><TextBlock Text="Format of the English image"/></StackPanel></Label>
+        <UniformGrid x:Name="forms" Rows="1" Margin="-5,9,-5,0"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Panel}" Margin="24,0,24,0"><StackPanel>
+        <Label x:Name="step3" Style="{StaticResource Step}" Target="{Binding ElementName=target}"><StackPanel Orientation="Horizontal"><AccessText Text="_3" Style="{StaticResource Number}"/><TextBlock Text="New folder for the English image"/></StackPanel></Label>
+        <DockPanel Margin="0,9,0,0"><Button x:Name="folder" DockPanel.Dock="Right" Margin="10,0,0,0" Width="104" Content="B_rowse..." AutomationProperties.Name="Select the folder"/><TextBox x:Name="target" AutomationProperties.Name="New folder for the English image"/></DockPanel>
+      </StackPanel></Border>
+    </StackPanel>
+    <Grid Grid.Row="3">
+      <Rectangle x:Name="track" Height="4" Width="832" VerticalAlignment="Top" RadiusX="2" RadiusY="2" Fill="#2EFFFFFF" Visibility="Hidden"/>
+      <Rectangle x:Name="progress" Height="4" Width="832" VerticalAlignment="Top" RadiusX="2" RadiusY="2" Fill="{StaticResource Sunset}"><Rectangle.Clip><RectangleGeometry x:Name="shown" RadiusX="2" RadiusY="2" Rect="0,0,0,4"/></Rectangle.Clip></Rectangle>
+      <DockPanel Margin="24,4,24,0"><Button x:Name="go" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="164" VerticalAlignment="Center" IsDefault="True" Content="_Create image"/>
+        <TextBlock x:Name="status" VerticalAlignment="Center" TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis" Margin="0,0,24,0" Foreground="#D9FFFFFF" AutomationProperties.LiveSetting="Polite"/></DockPanel>
+    </Grid>
+  </Grid></Viewbox>
+</Window>

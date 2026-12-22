@@ -1,0 +1,21 @@
+cheats = 5
+
+cheat0_desc = "Funds of 90 million yen"
+cheat0_code = "D0010448+0004+800C8558+4A80+D0010448+0004+800C855A+055D+D0010448+0009+800D1078+4A80+D0010448+0009+800D107A+055D+D0010448+0008+800D56D0+4A80+D0010448+0008+800D56D2+055D"
+cheat0_enable = false
+
+cheat1_desc = "Sales of the day 3 million yen"
+cheat1_code = "D0010448+0004+800C8534+C6C0+D0010448+0004+800C8536+002D+D0010448+0009+800D1054+C6C0+D0010448+0009+800D1056+002D+D0010448+0008+800D56AC+C6C0+D0010448+0008+800D56AE+002D"
+cheat1_enable = false
+
+cheat2_desc = "No dirt"
+cheat2_code = "D0010448+0004+300C85E8+0000+D0010448+0009+300D1108+0000+D0010448+0008+300D5760+0000"
+cheat2_enable = false
+
+cheat3_desc = "The clock stands still"
+cheat3_code = "D0010448+0004+300C8451+0000+D0010448+0009+300D0F71+0000+D0010448+0008+300D55C9+0000"
+cheat3_enable = false
+
+cheat4_desc = "All places completed"
+cheat4_code = "80010456+7FFF"
+cheat4_enable = false

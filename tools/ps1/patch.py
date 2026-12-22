@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apply  # noqa: E402
 import disc  # noqa: E402
 import game  # noqa: E402
+import formats  # noqa: E402
 import lz  # noqa: E402
 
 RAW, K = apply.RAW, 8
@@ -26,6 +27,7 @@ RAW, K = apply.RAW, 8
 class Writer:
     def __init__(self):
         self.numbers, self.letters, self.frames = bytearray(), bytearray(), bytearray()
+        self.known = b"", {}                                        # the last source and its index: many pieces come from the same one
 
     def put(self, *values):
         for v in values:
@@ -38,9 +40,9 @@ class Writer:
         """new as copies from source (which starts at address base) and more (at more_at), and own bytes"""
         both = source + more
         real = lambda p: base + p if p < len(source) else more_at + p - len(source)  # noqa: E731
-        index = {}
-        for p in range(len(both) - K, -1, -1):
-            index[both[p:p + K]] = p                                # the first place wins
+        if self.known[0] != both:
+            self.known = bytes(both), {both[p:p + K]: p for p in range(len(both) - K, -1, -1)}      # the first place wins
+        index = self.known[1]
         ops, i, lit, shift = [], 0, 0, 0
         while i < len(new):
             best, at = 0, 0
@@ -95,7 +97,7 @@ def frame(packed):
 
 def pieces(old, new):
     """Packed pieces that were made anew: (number, address in the new file, end, address in the old file)"""
-    n, = struct.unpack_from("<I", new)
+    n = struct.unpack_from("<I", new)[0] if len(new) > 3 else 0
     if n % 4 or not 0 < n <= len(new) or new[:4] != old[:4]:
         return
     seen = set()
@@ -127,8 +129,10 @@ def make(o, n, facts):
         if not mine:
             continue
         old, new, blobs = o.read(path), n.read(path), []
-        if path.endswith(".BIN"):
+        if formats.CODEC == "lz" and path.endswith(formats.ARCHIVES):
             blobs = list(pieces(old, new))
+        elif formats.suspicious(path, old) or formats.suspicious(path, new):
+            raise SystemExit(f"{path} seems to be packed ({formats.suspicious(path, old) or formats.suspicious(path, new)}): name the packing in game.CODEC, or the file in game.PLAIN")
         writes.append((path, lba, size, old, new, blobs))
         packed_pieces += [(path, new[b:e], old, a) for b, e, a in blobs]
         todo -= set(mine)
@@ -189,10 +193,9 @@ def foreign(letters, o):
             continue
         b = o.read(path)
         look(b)
-        if path.endswith(".BIN"):
-            for _, d in lz.container(b):
-                if d:
-                    look(d)
+        for _, _, packed, content in formats.pieces(path, b):
+            if packed and content:
+                look(content)
     hit = np.flatnonzero(np.isin(mine, np.array(sorted(found), "u8")))
     usual = [m.span() for m in re.finditer(rb"(?:[\x00-\xff][\x00-\x02][\xb0-\xbf]\x8f){6,}", letters)]     # lw s0-s7,ra: the end of any function
     return [int(p) for p in hit if len(set(letters[p:p + W])) >= 4 and not any(a - 4 <= p and p + W <= b + 4 for a, b in usual)]
@@ -200,13 +203,21 @@ def foreign(letters, o):
 
 def facts(build):
     """Names, sizes and checksums for the player's side"""
-    names = [f"{game.OUT} (Track {k}).bin" for k in range(1, len(game.TRACKS) + 1)]
-    cue = game.CUE.read_text(encoding="ascii")
+    names = [f"{game.OUT} (Track {k:0{len(str(len(game.TRACKS)))}}).bin" for k in range(1, len(game.TRACKS) + 1)] if len(game.TRACKS) > 1 else [f"{game.OUT}.bin"]
+    cue = game.CUE.read_text(encoding="ascii")                              # a build need not hold copies of tracks that are not changed (music)
+    if not (build / next(iter(game.TRACKS))).exists():
+        raise SystemExit(f"{build}: no track 1")
     tracks = []
     for name, (old, (size, sha)) in zip(names, game.TRACKS.items()):
         cue = cue.replace(f'"{old}"', f'"{name}"')
-        tracks.append({"name": name, "size": size, "sha1": sha, "result": hashlib.sha1((build / old).read_bytes()).hexdigest()})
-    return {"title": game.TITLE, "version": game.VERSION, "serial": game.SERIAL, "tracks": tracks, "cue_name": f"{game.OUT}.cue", "cue": cue}
+        tracks.append({"name": name, "size": size, "sha1": sha, "result": hashlib.sha1((build / old).read_bytes()).hexdigest() if (build / old).exists() else sha})
+    more = {"edition": game.EDITION} if getattr(game, "EDITION", "") else {}
+    if getattr(game, "EARLIER", None):                                     # {SHA-1 of track 1 of a published version: its number}: a better answer than "differs from the known disc"
+        more["earlier"] = game.EARLIER
+    if getattr(game, "COVER", None):                                       # picture that the patch program shows from the player's own disc: TIM file and part of it
+        lba, size, _ = disc.Disc().files[game.COVER[0]]
+        more["cover"] = [lba, size, *game.COVER[1:]]
+    return {"title": game.TITLE, "version": game.VERSION, "serial": game.SERIAL, **more, "tracks": tracks, "cue_name": f"{game.OUT}.cue", "cue": cue}
 
 
 def main():
@@ -231,4 +242,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        raise SystemExit(__doc__)
     main()

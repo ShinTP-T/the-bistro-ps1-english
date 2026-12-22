@@ -1,12 +1,12 @@
 // Applies an English patch (tools/ps1/patch.py) to the player's own copy of a PlayStation disc. C# 5, .NET Framework 4.x.
 // The program is the same for every game: title, tracks and checksums come from the embedded patch. It never changes the copy, uses no
 // network and needs no administrator rights. The method is described in tools/ps1/apply.py, the same program in Python.
-//   patcher.exe                                        window
-//   patcher.exe /source <cue, bin or img> /out <new folder>    without a window; exit code 0 = finished, message on the console
+//   patcher.exe                                        window (window.cs, window.xaml)
+//   patcher.exe /source <copy of the game> /out <new folder> [/format cue|chd|ccd|single]     without a window; exit code 0 = finished, message on the console
+// Copies may be CUE with BIN, BIN or IMG, CCD, MDS, NRG, CHD (images.cs), also inside a ZIP, 7Z or RAR archive.
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Drawing;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -14,9 +14,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
-using System.Windows.Forms;
 
 [assembly: AssemblyTitle(EnglishPatch.App.Title)]
 [assembly: AssemblyProduct(EnglishPatch.App.Title)]
@@ -29,7 +27,13 @@ namespace EnglishPatch
 
     public sealed class Track { public string name, sha1, result; public long size; }
 
-    public sealed class Facts { public string title, version, serial, cue_name, cue; public Track[] tracks; }
+    public sealed class Facts
+    {
+        public string title, version, serial, edition, cue_name, cue;
+        public Track[] tracks;
+        public Dictionary<string, string> earlier;                              // track 1 of the published versions: checksum and version
+        public int[] cover;                                                     // picture on the player's own disc: first sector, bytes, then left, top, width, height
+    }
 
     /// <summary>The patch file and what it does; see tools/ps1/apply.py.</summary>
     public sealed class Patch
@@ -39,15 +43,25 @@ namespace EnglishPatch
         readonly byte[] numbers, letters, frames;
         int at, letter, frame;
 
-        public Patch(Stream s)
+        public long Size { get { return Facts.tracks.Sum(t => t.size); } }
+
+        /// <summary>One patch for each version of the game; they stand one after the other.</summary>
+        public static Patch[] All(Stream s)
         {
             byte[] b;
             using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); b = m.ToArray(); }
+            List<Patch> all = new List<Patch>();
+            for (int p = 0; p < b.Length || p == 0; ) all.Add(new Patch(b, ref p));
+            return all.ToArray();
+        }
+
+        Patch(byte[] b, ref int p)
+        {
             const string magic = "PS1PATCH1\n";
-            if (Encoding.ASCII.GetString(b, 0, magic.Length) != magic) throw new Problem("The patch inside this program is damaged.");
-            int end = Array.IndexOf(b, (byte)10, magic.Length);
-            Facts = new JavaScriptSerializer().Deserialize<Facts>(Encoding.ASCII.GetString(b, magic.Length, end - magic.Length));
-            int p = end + 1;
+            if (b.Length < p + magic.Length || Encoding.ASCII.GetString(b, p, magic.Length) != magic) throw new Problem("The patch inside this program is damaged.");
+            int start = p + magic.Length, end = Array.IndexOf(b, (byte)10, start);
+            Facts = new JavaScriptSerializer().Deserialize<Facts>(Encoding.ASCII.GetString(b, start, end - start));
+            p = end + 1;
             numbers = Part(b, ref p); letters = Part(b, ref p); frames = Part(b, ref p);
         }
 
@@ -209,270 +223,154 @@ namespace EnglishPatch
         {
             if ((b[p + 18] & 0x20) != 0) { Sum(b, p + 16, p + 2348); return; }
             Sum(b, p + 16, p + 2072);
+            Parity(b, p);
+        }
+
+        /// <summary>The last 276 bytes of a sector; in mode 2 the four bytes of the address count as zero.</summary>
+        public static void Parity(byte[] b, int p)
+        {
+            bool two = b[p + 15] == 2;
             byte[] head = new byte[4];
             Buffer.BlockCopy(b, p + 12, head, 0, 4);
-            Array.Clear(b, p + 12, 4);
+            if (two) Array.Clear(b, p + 12, 4);
             Ecc(b, p + 12, p + 2076, 86, 24, 2, 86);
             Ecc(b, p + 12, p + 2248, 52, 43, 86, 88);
             Buffer.BlockCopy(head, 0, b, p + 12, 4);
         }
     }
 
+    /// <summary>The player's copy in memory, checked, with the patch that fits it.</summary>
+    public sealed class Loaded { public byte[] disc; public Patch patch; }
+
     public static class Work
     {
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
         static extern bool GetDiskFreeSpaceEx(string folder, out long free, out long total, out long all);
 
-        /// <summary>The files that a CUE file names, looked for beside it (CUE files from other computers may hold whole paths).</summary>
-        static string[] Files(string cue)
-        {
-            byte[] b = File.ReadAllBytes(cue);
-            bool wide = b.Length > 1 && (b[0] == 0xFF && b[1] == 0xFE || b[0] == 0xFE && b[1] == 0xFF);
-            string[] names = new string[0];
-            foreach (Encoding e in wide ? new[] { b[0] == 0xFF ? Encoding.Unicode : Encoding.BigEndianUnicode }
-                                        : new[] { Encoding.UTF8, Encoding.GetEncoding(932), Encoding.GetEncoding(28591) })
-            {
-                names = Regex.Matches(e.GetString(b).TrimStart('\uFEFF'), "^\\s*FILE\\s+(?:\"([^\"]+)\"|(.+?))\\s+\\w+\\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)
-                    .Cast<Match>().Select(m => (m.Groups[1].Value + m.Groups[2].Value).Split('/', '\\').Last().Trim()).ToArray();
-                if (names.Length > 0 && names.All(n => Exists(Path.GetDirectoryName(Path.GetFullPath(cue)), n))) break;      // the reading whose files exist
-            }
-            return names;
-        }
-
-        static bool Exists(string folder, string name)
-        {
-            return name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && File.Exists(Path.Combine(folder, name));
-        }
-
-        /// <summary>The files of the player's copy, in the order of the disc.</summary>
-        static string[] Find(string path)
-        {
-            if (!File.Exists(path)) throw new Problem("The file does not exist: " + path);
-            string folder = Path.GetDirectoryName(Path.GetFullPath(path)), cue = path;
-            if (!path.EndsWith(".cue", StringComparison.OrdinalIgnoreCase))
-                cue = Directory.GetFiles(folder, "*.cue").FirstOrDefault(c =>
-                {
-                    string first = Files(c).FirstOrDefault();
-                    return first != null && first.Equals(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase);
-                });
-            if (cue == null) return new[] { path };
-            string[] all = Files(cue);
-            if (all.Length == 0) throw new Problem("No tracks were found in this CUE file.");
-            foreach (string f in all) if (!Exists(folder, f)) throw new Problem(f + ", named in the CUE file, is missing.");
-            return all.Select(f => Path.Combine(folder, f)).ToArray();
-        }
+        public const string Filter = "Copies of the game|" + Images.Readable + ";*.zip;*.7z;*.rar|All files|*.*";
 
         static string Sha(byte[] b, long from, long size)
         {
             using (SHA1 h = SHA1.Create()) return BitConverter.ToString(h.ComputeHash(b, (int)from, (int)size)).Replace("-", "").ToLowerInvariant();
         }
 
-        /// <summary>Checks the copy, applies the patch and writes the image. Returns the path of the new CUE file.</summary>
-        public static string Do(Patch patch, string source, string target, Action<double, string> say)
+        /// <summary>The patch whose original this copy is.</summary>
+        static Patch Choose(byte[] disc, Patch[] fitting)
         {
-            Facts f = patch.Facts;
-            string[] files = Find(source);
-            long want = f.tracks.Sum(t => t.size), have = files.Sum(x => new FileInfo(x).Length);
-            if (have != want)
-                throw new Problem("This copy cannot be used. All tracks together must have " + want.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
-                                  " bytes. Select the CUE file of a complete copy of the disc.");
+            string reason = null;                                               // told about the version that fits best
+            int best = 0;
+            foreach (Patch x in fitting)
+            {
+                long p = 0;
+                int number = 0;
+                bool right = true;
+                foreach (Track t in x.Facts.tracks)
+                {
+                    number++;
+                    string sha = Sha(disc, p, t.size);
+                    p += t.size;
+                    if (sha == t.sha1) continue;
+                    if (sha == t.result) throw new Problem("This copy is already in English.");
+                    if (x.Facts.earlier != null && x.Facts.earlier.ContainsKey(sha)) throw new Problem("This is the English image of version " + x.Facts.earlier[sha] + ". For the update, select the original Japanese copy.");
+                    if (number > best)
+                    {
+                        best = number;
+                        reason = "Track " + number + " of this copy differs from the known disc (" + (number > 1 ? x.Facts.serial : string.Join(" / ", fitting.Select(y => y.Facts.serial))) + "). Nothing was written.";
+                    }
+                    right = false;
+                    break;
+                }
+                if (right) return x;
+            }
+            throw new Problem(reason);
+        }
+
+        static string Number(long n) { return n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
+
+        /// <summary>Reads and checks a copy; one inside an archive is unpacked into a temporary folder first.</summary>
+        public static Loaded Load(Patch[] patches, string path, Action<double, string> tell)
+        {
+            if (!File.Exists(path)) throw new Problem(Directory.Exists(path) ? "This is a folder. Select the disc image in it." : "The file does not exist: " + path);
+            Action<double, string> say = (x, t) => { Archive.Go(); tell(x, t); };
+            if (!Archive.Is(path)) return One(patches, path, say);
+            say(0, "Unpacking the archive...");
+            using (Archive box = new Archive(path, patches.Max(x => x.Size), Free))
+            {
+                string[] found = box.Images;
+                if (found.Length == 0) throw new Problem("This archive does not contain a disc image that can be read.");
+                Problem first = null;
+                foreach (string x in found)                                     // an archive may hold several images
+                {
+                    try { return One(patches, x, say); }
+                    catch (OutOfMemoryException) { throw; }
+                    catch (Exception e) { first = first ?? e as Problem ?? new Problem("The disc image in the archive could not be read: " + e.Message); }
+                    Archive.Go();
+                }
+                throw first;
+            }
+        }
+
+        static long Free(string folder)
+        {
+            long free, all, total;
+            return GetDiskFreeSpaceEx(folder.TrimEnd('\\') + "\\", out free, out all, out total) ? free : long.MaxValue;
+        }
+
+        static Loaded One(Patch[] patches, string path, Action<double, string> say)
+        {
+            try { return Known(patches, path, say); }
+            catch (Problem) { throw; }
+            catch (IOException) { throw; }
+            catch (UnauthorizedAccessException) { throw; }
+            catch (OutOfMemoryException) { throw new Problem("There is not enough free memory to read the copy. Close other programs and try again."); }
+            catch (Exception) { throw new Problem("This " + Path.GetExtension(path).TrimStart('.').ToUpperInvariant() + " file is damaged or of an unknown kind."); }
+        }
+
+        static Loaded Known(Patch[] patches, string path, Action<double, string> say)
+        {
+            say(0, "Reading the copy of the game...");
+            long want = Images.Size(path);
+            Patch[] fitting = patches.Where(x => x.Size == want).ToArray();
+            if (fitting.Length == 0)
+                throw new Problem("This copy cannot be used. All tracks together must have " + string.Join(" or ", patches.Select(x => x.Size).Distinct().OrderBy(x => x).Select(Number)) +
+                                  " bytes; this copy has " + Number(want) + ". A complete copy of the disc is needed.");
+            byte[] disc = Images.Read(path, x => say(0.8 * x, null));
+            say(0.8, "Checking the copy of the game...");
+            return new Loaded { disc = disc, patch = Choose(disc, fitting) };
+        }
+
+        /// <summary>Refuses a new folder that cannot be used, before the work begins.</summary>
+        public static void Check(string target, long want)
+        {
             if (File.Exists(target) || Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
                 throw new Problem("The new folder already contains files. Select another folder.");
             string near = Path.GetFullPath(target);
             while (near != null && !Directory.Exists(near)) near = Path.GetDirectoryName(near);
             if (near == null) throw new Problem("The drive or folder does not exist: " + target);
-            long free, all, total;
-            if (GetDiskFreeSpaceEx(near.TrimEnd('\\') + "\\", out free, out all, out total) && free < want + (1 << 20))
+            if (Free(near) < want + want / 20 + (1 << 20))
                 throw new Problem("There is not enough free space for the English disc image.");
-            say(0, "Reading the copy of the game...");
-            byte[] disc = new byte[want];
-            int at = 0;
-            foreach (string x in files)
-                using (FileStream s = new FileStream(x, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    for (int n; (n = s.Read(disc, at, (int)Math.Min(1 << 20, disc.Length - at))) > 0; at += n) { }
-            if (at != want) throw new Problem("The copy could not be read completely.");
-            say(0.15, "Checking the copy of the game...");
-            long p = 0;
-            int number = 0;
-            foreach (Track t in f.tracks)
-            {
-                number++;
-                string sha = Sha(disc, p, t.size);
-                if (sha != t.sha1)
-                    throw new Problem(sha == t.result ? "This copy is already in English." : "Track " + number + " of this copy differs from the known disc (" + f.serial + "). Nothing was written.");
-                p += t.size;
-            }
-            say(0.3, "Applying the English text and pictures...");
-            patch.Run(disc, (int)f.tracks[0].size, x => say(0.3 + 0.5 * x, null));
-            if (Sha(disc, 0, f.tracks[0].size) != f.tracks[0].result) throw new Problem("The result is not correct. Nothing was written.");
-            say(0.85, "Writing the English disc image...");
-            string cue = Path.Combine(target, f.cue_name);
-            bool fresh = !Directory.Exists(target);
-            List<string> done = new List<string>();
-            try
-            {
-                Directory.CreateDirectory(target);
-                p = 0;
-                foreach (Track t in f.tracks)
-                {
-                    string part = Path.Combine(target, t.name);
-                    done.Add(part);
-                    using (FileStream s = new FileStream(part + ".part", FileMode.CreateNew)) s.Write(disc, (int)p, (int)t.size);
-                    p += t.size;
-                    say(0.85 + 0.14 * p / want, null);
-                }
-                done.Add(cue);
-                File.WriteAllText(cue + ".part", f.cue.Replace("\r\n", "\n").Replace("\n", "\r\n"), Encoding.ASCII);
-                foreach (string x in done) File.Move(x + ".part", x);
-            }
-            catch (Exception)
-            {
-                try                                                             // all files or none; only files of this run are removed
-                {
-                    foreach (string x in done) { File.Delete(x + ".part"); File.Delete(x); }
-                    if (fresh && Directory.Exists(target) && !Directory.EnumerateFileSystemEntries(target).Any()) Directory.Delete(target);
-                }
-                catch (Exception) { }
-                throw;
-            }
+        }
+
+        /// <summary>Applies the patch and writes the image. The copy in memory is English afterwards. Returns the file to open.</summary>
+        public static string Finish(Loaded copy, string target, string form, Action<double, string> say)
+        {
+            Facts f = copy.patch.Facts;
+            Check(target, copy.disc.Length);
+            say(0, "Applying the English text and pictures...");
+            copy.patch.Run(copy.disc, (int)f.tracks[0].size, x => say(0.5 * x, null));
+            if (Sha(copy.disc, 0, f.tracks[0].size) != f.tracks[0].result) throw new Problem("The result is not correct. Nothing was written.");
+            say(0.5, "Writing the English disc image...");
+            string open = Images.Write(form, copy.disc, f, target, x => say(0.5 + 0.5 * x, null));
             say(1, "Finished.");
-            return cue;
-        }
-    }
-
-    public sealed class Window : Form
-    {
-        readonly TextBox source = new TextBox(), target = new TextBox();
-        readonly Button open = new Button(), folder = new Button(), go = new Button(), close = new Button();
-        readonly ProgressBar bar = new ProgressBar();
-        readonly Label status = new Label();
-        readonly BackgroundWorker worker = new BackgroundWorker();
-        readonly Patch patch;
-        string result;
-
-        public Window(Patch p)
-        {
-            patch = p;
-            Facts f = p.Facts;
-            SuspendLayout();
-            Text = f.title + " - English Edition " + f.version;
-            Font = new Font("Segoe UI", 9f);
-            AutoScaleDimensions = new SizeF(96, 96);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(600, 384);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
-            AllowDrop = true;
-            Panel head = new Panel { Bounds = new Rectangle(0, 0, 600, 76), BackColor = Color.FromArgb(118, 32, 46) };
-            head.Controls.Add(new Label { Text = f.title, Font = new Font("Georgia", 16f, FontStyle.Bold), ForeColor = Color.White, Bounds = new Rectangle(24, 12, 560, 32), UseMnemonic = false });
-            head.Controls.Add(new Label { Text = "Unofficial English edition " + f.version + " for PlayStation", ForeColor = Color.FromArgb(240, 220, 200), Bounds = new Rectangle(26, 45, 560, 20) });
-            Controls.Add(head);
-            Add(new Label { Text = "This program creates an English disc image from a copy of the game that the player owns (" + f.serial + "). The copy is not changed. No game files are included.", UseMnemonic = false }, 24, 90, 552, 38);
-            Add(new Label { Text = "&Copy of the game (CUE, BIN or IMG file):" }, 24, 138, 552, 18);
-            Add(source, 24, 158, 444, 24);
-            Set(open, "&Browse...", 476, 157, 100);
-            Add(new Label { Text = "&New folder for the English disc image:" }, 24, 194, 552, 18);
-            Add(target, 24, 214, 444, 24);
-            Set(folder, "B&rowse...", 476, 213, 100);
-            Add(bar, 24, 256, 552, 16);
-            Add(status, 24, 280, 552, 50);
-            status.UseMnemonic = false;
-            Set(go, "Create &image", 356, 340, 110);
-            Set(close, "Close", 476, 340, 100);
-            go.Enabled = false;
-            AcceptButton = go;
-            CancelButton = close;
-            close.Click += (s, e) => Close();
-            open.Click += (s, e) =>
-            {
-                using (OpenFileDialog d = new OpenFileDialog { Filter = "Disc images (*.cue;*.bin;*.img)|*.cue;*.bin;*.img|All files|*.*", Title = "Copy of the game", RestoreDirectory = true })
-                    if (d.ShowDialog(this) == DialogResult.OK) Choose(d.FileName);
-            };
-            folder.Click += (s, e) =>
-            {
-                using (FolderBrowserDialog d = new FolderBrowserDialog { Description = "Folder in which the new folder is created" })
-                    if (d.ShowDialog(this) == DialogResult.OK) target.Text = Path.Combine(d.SelectedPath, Path.GetFileNameWithoutExtension(patch.Facts.cue_name));
-            };
-            DragEnter += (s, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop) && !worker.IsBusy && result == null) e.Effect = DragDropEffects.Copy; };
-            DragDrop += (s, e) => { string[] x = (string[])e.Data.GetData(DataFormats.FileDrop); if (x != null && x.Length > 0 && result == null) Choose(x[0]); };
-            source.TextChanged += (s, e) => Ready();
-            target.TextChanged += (s, e) => Ready();
-            go.Click += (s, e) => Start();
-            worker.WorkerReportsProgress = true;
-            worker.DoWork += (s, e) =>
-            {
-                string[] a = (string[])e.Argument;
-                e.Result = Work.Do(patch, a[0], a[1], (x, t) => worker.ReportProgress((int)(x * 100), t));
-            };
-            worker.ProgressChanged += (s, e) => { bar.Value = Math.Min(100, e.ProgressPercentage); if (e.UserState != null) Say((string)e.UserState, Color.Black); };
-            worker.RunWorkerCompleted += (s, e) => Finished(e);
-            FormClosing += (s, e) =>
-            {
-                if (!worker.IsBusy || e.CloseReason != CloseReason.UserClosing) return;
-                e.Cancel = true;
-                Say("Please wait until the image is finished.", Color.Black);
-            };
-            ResumeLayout(true);
+            return open;
         }
 
-        void Add(Control c, int x, int y, int w, int h) { c.Bounds = new Rectangle(x, y, w, h); Controls.Add(c); }
-        void Set(Button b, string text, int x, int y, int w) { b.Text = text; b.UseVisualStyleBackColor = true; Add(b, x, y, w, 28); }
-        void Say(string text, Color c) { status.ForeColor = c; status.Text = text; }
-        void Ready() { go.Enabled = !worker.IsBusy && source.Text.Trim() != "" && target.Text.Trim() != ""; }
-
-        public void Choose(string path)
+        public static string Do(Patch[] patches, string source, string target, string form, Action<double, string> say)
         {
-            source.Text = path;
-            if (target.Text == "") target.Text = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(path) ?? path) ?? Path.GetDirectoryName(path) ?? "", Path.GetFileNameWithoutExtension(patch.Facts.cue_name));
-            Say("", Color.Black);
-        }
-
-        void Start()
-        {
-            if (result != null) { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + result + "\""); return; }
-            string to = target.Text.Trim().Trim('"');
-            if (!(to.Length > 3 && (to[1] == ':' && (to[2] == '\\' || to[2] == '/') || to.StartsWith("\\\\"))))
-            {
-                Say("Enter the new folder with its drive, for example C:\\Games\\The Bistro.", Color.FromArgb(196, 43, 28));
-                return;
-            }
-            foreach (Control c in new Control[] { source, target, open, folder, go, close }) c.Enabled = false;
-            worker.RunWorkerAsync(new[] { source.Text.Trim().Trim('"'), to });
-        }
-
-        void Finished(RunWorkerCompletedEventArgs e)
-        {
-            foreach (Control c in new Control[] { source, target, open, folder, go, close }) c.Enabled = true;
-            if (e.Error != null)
-            {
-                bar.Value = 0;
-                Say(e.Error is Problem ? e.Error.Message : "The image could not be created: " + e.Error.Message, Color.FromArgb(196, 43, 28));
-                return;
-            }
-            result = (string)e.Result;
-            source.Enabled = target.Enabled = open.Enabled = folder.Enabled = false;
-            go.Text = "&Open folder";
-            Say("The English disc image is ready. Open the CUE file in an emulator:\n" + Path.GetFileName(result), Color.FromArgb(16, 124, 16));
-        }
-
-        bool quiet;
-        protected override bool ShowWithoutActivation { get { return quiet; } }
-
-        /// <summary>For the documentation and tests: the window as a picture, drawn outside the screen.</summary>
-        public void Save(string file, string src, string dst, bool done)
-        {
-            source.Text = src; target.Text = dst;
-            if (done) { bar.Value = 100; result = patch.Facts.cue_name; go.Text = "&Open folder"; Say("The English disc image is ready. Open the CUE file in an emulator:\n" + result, Color.FromArgb(16, 124, 16)); }
-            quiet = true;
-            ShowInTaskbar = false;
-            StartPosition = FormStartPosition.Manual;
-            Location = new Point(-5000, -5000);
-            Show();
-            Application.DoEvents();
-            source.Select(0, 0);
-            using (Bitmap b = new Bitmap(Width, Height)) { DrawToBitmap(b, new Rectangle(0, 0, Width, Height)); b.Save(file); }
+            if (Images.Forms.All(x => x[0] != form)) throw new Problem("Unknown format: " + form + ". Possible are " + string.Join(", ", Images.Forms.Select(x => x[0])) + ".");
+            Check(target, patches.Min(x => x.Size));
+            Loaded copy = Load(patches, source, (x, t) => say(0.4 * x, t));
+            return Finish(copy, target, form, (x, t) => say(0.4 + 0.6 * x, t));
         }
     }
 
@@ -483,30 +381,23 @@ namespace EnglishPatch
         [STAThread]
         static int Main(string[] a)
         {
-            Patch patch;
-            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("patch")) patch = new Patch(s);
+            Patch[] patches;
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("patch")) patches = Patch.All(s);
             Dictionary<string, string> o = new Dictionary<string, string>();
             for (int i = 0; i + 1 < a.Length; i += 2) o[a[i].ToLowerInvariant()] = a[i + 1];
+            string form;
+            if (!o.TryGetValue("/format", out form)) form = "cue";
             if (o.ContainsKey("/source") && o.ContainsKey("/out"))
             {
                 AttachConsole(-1);
-                try { Console.WriteLine("Finished: " + Work.Do(patch, o["/source"], o["/out"], (x, t) => { if (t != null) Console.WriteLine(t); })); return 0; }
+                try { Console.WriteLine("Finished: " + Work.Do(patches, o["/source"], o["/out"], form.ToLowerInvariant(), (x, t) => { if (t != null) Console.WriteLine(t); })); return 0; }
                 catch (Problem e) { Console.WriteLine(e.Message); return 1; }
                 catch (Exception e) { Console.WriteLine(e.GetType().Name + ": " + e.Message); return 2; }
             }
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            if (o.ContainsKey("/picture"))
-            {
-                string name = Path.GetFileNameWithoutExtension(patch.Facts.cue_name);
-                using (Window w = new Window(patch)) w.Save(o["/picture"], "D:\\Games\\The Bistro\\The Bistro (Japan).cue", "D:\\Games\\" + name, a.Length > 2);
-                return 0;
-            }
-            bool dropped = a.Length == 1 && File.Exists(a[0]);                 // a file dropped on the program's icon
-            if (a.Length > 0 && !dropped) { AttachConsole(-1); Console.WriteLine("Options: /source <CUE, BIN or IMG file> /out <new folder>"); return 1; }
-            Window window = new Window(patch);
-            if (dropped) window.Choose(Path.GetFullPath(a[0]));
-            Application.Run(window);
+            if (o.ContainsKey("/picture")) { new Screen(patches).Save(o["/picture"], o.ContainsKey("/state") ? o["/state"] : "start", o.ContainsKey("/source") ? o["/source"] : null); return 0; }
+            string[] dropped = a.TakeWhile(x => !x.StartsWith("/")).ToArray();    // files or a folder dropped on the program's icon
+            if (dropped.Length == 0 && a.Length > 0 && !o.ContainsKey("/at")) { AttachConsole(-1); Console.WriteLine("Options: /source <copy of the game> /out <new folder> [/format cue|chd|ccd|single]"); return 1; }
+            new Screen(patches).Run(dropped.Length > 0 ? Archive.Pick(dropped) : null, o.ContainsKey("/at") ? int.Parse(o["/at"]) : 0, o.ContainsKey("/area") ? o["/area"] : null);
             return 0;
         }
     }

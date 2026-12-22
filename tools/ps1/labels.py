@@ -11,7 +11,8 @@ labels.txt, one step a line (x y w h in pixels of the canvas):
       flat = commonest colour on the edge; row = each row like its left edge; ink = only the letters (bright, or like the given colour, with
       their outline) are filled from the ground beside them; heal = the letters of these colours (without colours: the whole rectangle)
       are filled with a smooth passage from the ground around them, for photos and paintings; from = copy the ground from an offset
-  text x y l|c|r font colour[/outline] words   fonts: s, b = our 12-row font, normal and bold; otherwise a letter and a size:
+  text x y l|c|r font colour[/outline] words   fonts: s, b = our 12-row font, normal and bold; @sans16b, @serif16, @round22 ... = our own collection (fonts.py list),
+      with kerning; otherwise a letter and a size:
       n N = Noto Sans, bold; o O = Open Sans condensed light, bold; g G = Georgia-like serif (PT Serif), bold; i I = its italics. y = top of the capitals
       ground = the picture behind the letters, found by comparing pages that share it: needs the step "ground" before it
       disc = the round or oval middle of the rectangle gets palette number 0 (see-through)
@@ -37,7 +38,8 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import disc  # noqa: E402
 import font  # noqa: E402
-import lz  # noqa: E402
+import fonts  # noqa: E402
+import formats  # noqa: E402
 
 FONTS = {"n": "NotoSans-Regular.ttf", "N": "NotoSans-Bold.ttf", "o": "OpenSansCondensed-Light.ttf", "O": "OpenSansCondensed-Bold.ttf",
          "g": "PTSerif-Regular.ttf", "G": "PTSerif-Bold.ttf", "R": "RobotoCondensed-Bold.ttf", "r": "RobotoCondensed-Regular.ttf",
@@ -80,9 +82,8 @@ class Canvas:
         self.parts = []
         for w in (w for w in words if not w.startswith("clut=")):
             name, _, at = w.partition("@")
-            path, k = name.split("#")
             x, y = map(int, at.split(",")) if at else (0, 0)
-            old = lz.container(d.read(path))[int(k)][1]
+            old = formats.piece(d, name)
             self.parts.append((name, x, y, Tim(old), old))
         self.w, self.h = max(x + t.w for _, x, _, t, _ in self.parts), max(y + t.h for _, _, y, t, _ in self.parts)
         self.rgb = np.zeros((self.h, self.w, 3), int)          # colours; changed places are put back into the pieces in the end
@@ -188,6 +189,11 @@ class Canvas:
             m = np.array([[255 * (q == "#") for q in r] for r in rows], int)
             used = np.flatnonzero(m.any(0))
             m = m[:, :used[-1] + 1]
+        elif face[0] == "@":
+            f = fonts.load(face[1:])
+            m = np.array([[255 * (q == 1) for q in r] for r in f.render(words, figures="proportional")], int)
+            used = np.flatnonzero(m.any(1))
+            m, y = m[used[0]:used[-1] + 1], y + used[0] - (f.baseline - f.capital)
         else:
             f = ImageFont.truetype("C:/Windows/Fonts/" + FONTS[face[0]], int(face[1:]))
             top = f.getbbox("H")[1]
@@ -378,18 +384,15 @@ def read(path):
 
 
 def left(path):
-    d, tims = disc.Disc(), {}
-    for f in d.files:
+    tims, other = {}, 0
+    for name, b in formats.tims(disc.Disc()):
         try:
-            pieces = lz.container(d.read(f))
-        except Exception:                                  # not a container
-            continue
-        for k, (_, b) in enumerate(pieces):
-            if b and b[:4] == b"\x10\0\0\0":
-                try:
-                    tims[f"{f}#{k}"] = Tim(b).px
-                except (KeyError, ValueError, struct.error):
-                    pass
+            tims[name] = Tim(b).px
+        except (KeyError, ValueError, struct.error):
+            other += 1
+    if not tims:
+        raise SystemExit("no pictures found: see formats.py")
+    print(f"{len(tims)} pictures compared" + (f", {other} of another kind not" if other else ""))
     done = {w.split("@")[0] for b in read(path) for w in b[0]} & set(tims)
     for n in tims:
         if n not in done:
@@ -419,4 +422,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        raise SystemExit(__doc__)
     main()

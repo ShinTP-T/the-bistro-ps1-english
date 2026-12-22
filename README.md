@@ -5,7 +5,7 @@
 # The Bistro: Masters of Food & Wine
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download the English Edition 1.0.0</b></a> &nbsp;&middot;&nbsp;
+  <a href="../../releases/latest"><b>Download the English Edition 1.1.0</b></a> &nbsp;&middot;&nbsp;
   PlayStation (emulators; not yet tested on a console) &nbsp;&middot;&nbsp;
   English &nbsp;&middot;&nbsp;
   <a href="LICENSE.md">Licence: MIT and CC BY 4.0</a>
@@ -49,40 +49,41 @@ from a copy of the game that the player owns.
 
 | Step | Procedure |
 |---|---|
-| **1. Download** | Download `TheBistro-PS1-English-1.0.0.exe` from [the latest release](../../releases/latest). |
+| **1. Download** | Download `TheBistro-PS1-English-1.1.0.exe` from [the latest release](../../releases/latest). |
 | **2. Start the program** | The program is not digitally signed. If Windows shows the message "Windows protected your PC", choose **More info** > **Run anyway**. |
-| **3. Select the copy of the game** | Choose **Browse...** and select the CUE file of the copy. The copy is verified and never changed. |
-| **4. Create the image** | Choose **Create image**. The English disc image is written to a new folder within a few seconds. |
-| **5. Play** | Open the new CUE file in an emulator. |
+| **3. Select the copy of the game** | Choose **Browse...** and select the copy, or drop the file on the window. The copy is verified and never changed. |
+| **4. Create the image** | Select a format (BIN and CUE, CHD, one BIN and CUE, or IMG and CCD) and choose **Create image**. The English disc image is written to a new folder within a few seconds. |
+| **5. Play** | Open the new image in an emulator. |
 
 For systems other than Windows, the release contains a Python program that creates the identical image. The release also contains the
-patch in the common formats **xdelta**, **PPF** and **BPS** for use with other patch programs. Supported copies, checksums and
+patch in the common formats **xdelta**, **PPF** and **BPS** for use with other patch programs; these files also hold parts of changed
+game files. Supported copies, checksums and
 all methods are described in [Creating the English disc image](docs/guide/installing.md).
 
 ## System requirements
 
 | | |
 |---|---|
-| **Game** | *The Bistro: Ryouri & Wine no Shokunintachi*, PlayStation, Japanese edition (SLPS-02294), as a disc image in BIN and CUE or IMG form |
+| **Game** | *The Bistro: Ryouri & Wine no Shokunintachi*, PlayStation, Japanese edition (SLPS-02294), as a disc image (BIN and CUE, IMG, CCD, MDS, NRG or CHD; also inside a ZIP, 7Z or RAR archive) |
 | **Patch program** | Windows 11: tested. Windows 10 is expected to work but has not been tested. The Python program is written for Python 3.8 or later and was tested only with Python 3.12 on Windows 11. |
-| **Emulators** | PCSX-Redux and DuckStation: tested. Others have not been tested. |
-| **Disk space** | 180 MB |
+| **Emulators** | PCSX-Redux: tested. DuckStation: tested with version 1.0.0. Others have not been tested. |
+| **Disk space** | 190 MB. For a copy inside an archive, about 200 MB more on the drive with the temporary folder while it is read |
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/media/restaurant_western.png" alt="The Western restaurant in Asakusa during opening hours" width="100%">
+  <img src="docs/media/restaurant_western.png" alt="Diners at wooden tables behind a half-timbered front, with people passing in the street and an order for table 7 in the bottom line" width="100%">
   <br><sub>The Western restaurant in Asakusa during opening hours.</sub>
 </p>
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/media/restaurant_italian.png" alt="The Italian restaurant in Kichijoji" width="100%"><br><sub>The Italian restaurant in Kichijoji</sub></td>
-<td width="50%" align="center"><img src="docs/media/restaurant_french.png" alt="The French restaurant in Aoyama" width="100%"><br><sub>The French restaurant in Aoyama</sub></td>
+<td width="50%" align="center"><img src="docs/media/restaurant_italian.png" alt="A bright dining room with white tablecloths, seen from the street, with an order for table 9 in the bottom line" width="100%"><br><sub>The Italian restaurant in Kichijoji</sub></td>
+<td width="50%" align="center"><img src="docs/media/restaurant_french.png" alt="A dining room with a dark floor and round white tables, with a waiter at the entrance and an order for table 6 in the bottom line" width="100%"><br><sub>The French restaurant in Aoyama</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/media/greeting.png" alt="The manager offers to arrange everything" width="100%"><br><sub>The manager offers to arrange everything</sub></td>
-<td width="50%" align="center"><img src="docs/media/place.png" alt="Selection of a property" width="100%"><br><sub>Selection of a property</sub></td>
+<td width="50%" align="center"><img src="docs/media/greeting.png" alt="The manager in a dark suit asks &quot;May I take care of it?&quot; with the answers Yes and No" width="100%"><br><sub>The manager offers to arrange everything</sub></td>
+<td width="50%" align="center"><img src="docs/media/place.png" alt="An empty restaurant in Asakusa with a text about its location and its clientele" width="100%"><br><sub>Selection of a property</sub></td>
 </tr>
 </table>
 
@@ -90,20 +91,20 @@ all methods are described in [Creating the English disc image](docs/guide/instal
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/media/menu.png" alt="The menu of the restaurant" width="100%"><br><sub>The menu of the restaurant</sub></td>
-<td width="50%" align="center"><img src="docs/media/dish.png" alt="The description of a dish" width="100%"><br><sub>The description of a dish</sub></td>
+<td width="50%" align="center"><img src="docs/media/menu.png" alt="The page &quot;Meat&quot; with two dishes and their stock, cost, price and sales of the day before" width="100%"><br><sub>The menu of the restaurant</sub></td>
+<td width="50%" align="center"><img src="docs/media/dish.png" alt="The page of an oven-roasted leg of lamb with a picture, a short text, cost, price, stock and the cook in charge" width="100%"><br><sub>The description of a dish</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/media/tables.png" alt="Arranging the tables" width="100%"><br><sub>Arranging the tables</sub></td>
-<td width="50%" align="center"><img src="docs/media/hire.png" alt="Hiring staff" width="100%"><br><sub>Hiring staff</sub></td>
+<td width="50%" align="center"><img src="docs/media/tables.png" alt="A floor plan with tables in two colors, one for each waitress, and the menu for table staff" width="100%"><br><sub>Arranging the tables</sub></td>
+<td width="50%" align="center"><img src="docs/media/hire.png" alt="An applicant with portrait, age, experience, wage and a short introduction" width="100%"><br><sub>Hiring staff</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/media/wine_choice.png" alt="Recommending a wine for a dish" width="100%"><br><sub>Recommending a wine for a dish</sub></td>
-<td width="50%" align="center"><img src="docs/media/panel.png" alt="The panel of the day" width="100%"><br><sub>The panel of the day</sub></td>
+<td width="50%" align="center"><img src="docs/media/wine_choice.png" alt="A sommelier beside the dining room and a list of three wines for a squab dish" width="100%"><br><sub>Recommending a wine for a dish</sub></td>
+<td width="50%" align="center"><img src="docs/media/panel.png" alt="A bar above the restaurant with the date, the time, the number of guests, sales, funds and the game speed" width="100%"><br><sub>The panel of the day</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/media/evening.png" alt="The evening menu" width="100%"><br><sub>The evening menu</sub></td>
-<td width="50%" align="center"><img src="docs/media/ranking.png" alt="The ranking of the local magazine" width="100%"><br><sub>The ranking of the local magazine</sub></td>
+<td width="50%" align="center"><img src="docs/media/evening.png" alt="A list with Records, Menu, Settings, Staff, Cleaning, Options and Next Day in front of the popular dishes of the day" width="100%"><br><sub>The evening menu</sub></td>
+<td width="50%" align="center"><img src="docs/media/ranking.png" alt="A page of a local magazine with the five best restaurants, the own rank of 35 and a comment of the manager" width="100%"><br><sub>The ranking of the local magazine</sub></td>
 </tr>
 </table>
 
@@ -111,12 +112,12 @@ all methods are described in [Creating the English disc image](docs/guide/instal
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/media/school.png" alt="A lecture at the wine school" width="100%"><br><sub>A lecture at the wine school</sub></td>
-<td width="50%" align="center"><img src="docs/media/exam.png" alt="The result of an examination" width="100%"><br><sub>The result of an examination</sub></td>
+<td width="50%" align="center"><img src="docs/media/school.png" alt="A classroom with a list of lectures, from 18th-century France to the rules of origin" width="100%"><br><sub>A lecture at the wine school</sub></td>
+<td width="50%" align="center"><img src="docs/media/exam.png" alt="The teacher announces a score of 10 out of 10" width="100%"><br><sub>The result of an examination</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/media/wine_page.png" alt="An entry in the wine catalog" width="100%"><br><sub>An entry in the wine catalog</sub></td>
-<td width="50%" align="center"><img src="docs/media/cheese_page.png" alt="An entry in the cheese catalog" width="100%"><br><sub>An entry in the cheese catalog</sub></td>
+<td width="50%" align="center"><img src="docs/media/wine_page.png" alt="A page with a bottle of Aloxe-Corton, its price, its grape and a description" width="100%"><br><sub>An entry in the wine catalog</sub></td>
+<td width="50%" align="center"><img src="docs/media/cheese_page.png" alt="A page with a piece of Abondance on a plate, its type of milk and a description" width="100%"><br><sub>An entry in the cheese catalog</sub></td>
 </tr>
 </table>
 
@@ -124,9 +125,9 @@ all methods are described in [Creating the English disc image](docs/guide/instal
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="docs/media/event_1.png" alt="A television team visits the restaurant" width="100%"><br><sub>A television team visits the restaurant</sub></td>
-<td width="33%" align="center"><img src="docs/media/event_2.png" alt="A star among the guests" width="100%"><br><sub>A star among the guests</sub></td>
-<td width="33%" align="center"><img src="docs/media/event_3.png" alt="A newspaper report on falling prices" width="100%"><br><sub>A newspaper report on falling prices</sub></td>
+<td width="33%" align="center"><img src="docs/media/event_1.png" alt="A picture of a camera crew beside a waitress, who announces the visit" width="100%"><br><sub>A television team visits the restaurant</sub></td>
+<td width="33%" align="center"><img src="docs/media/event_2.png" alt="A picture of a man with sunglasses and two guards beside a waitress, who hopes for an autograph" width="100%"><br><sub>A star among the guests</sub></td>
+<td width="33%" align="center"><img src="docs/media/event_3.png" alt="A picture of a newspaper beside a smiling cook, who reports a fall of 20 percent" width="100%"><br><sub>A newspaper report on falling prices</sub></td>
 </tr>
 </table>
 
@@ -155,7 +156,8 @@ The original displays only full-width Japanese characters. A narrow font drawn f
 for complete English sentences in every window.
 
 ### Patch program
-The copy is verified by checksum, and the English image is created in one step. No installation and no administrator rights are
+The program reads six kinds of disc images, also inside archives, and writes four. The copy is verified by checksum, and the English
+image is created in one step. No installation and no administrator rights are
 required.
 
 ### Player's manual
@@ -176,7 +178,7 @@ An illustrated manual contains a quick start and a description of each screen, o
 
 Emulators, controls and Memory Cards are described in [Playing](docs/guide/playing.md).
 
-## Known limitations in 1.0
+## Known limitations
 
 - The English Edition has not been tested on a console.
 - Signs and posters on the buildings in the background and the small covers of magazines remain in Japanese.
@@ -190,10 +192,10 @@ Solutions to common problems are in [Troubleshooting](docs/guide/troubleshooting
 
 ```mermaid
 flowchart LR
-    A["Copy of the game<br><sub>BIN and CUE</sub>"] --> B["Verification<br><sub>SHA-1 of every track</sub>"]
+    A["Copy of the game<br><sub>any supported form</sub>"] --> B["Verification<br><sub>SHA-1 of every track</sub>"]
     B --> C["Patching<br><sub>English text, pictures,<br>font and program code</sub>"]
     C --> D["Checksums<br><sub>EDC and ECC of every<br>changed sector</sub>"]
-    D --> E["English disc image<br><sub>BIN and CUE</sub>"]
+    D --> E["English disc image<br><sub>BIN, CHD or IMG</sub>"]
 ```
 
 The release does not contain the game. The patch of this project (`.patch`, also contained in the Windows program) consists of
@@ -227,7 +229,7 @@ The source of the patch programs and of the build is in `installer/` and `tools/
 reproduces the published Windows program from the published patch, which must be in the current folder:
 
 ```powershell
-python -I tools/ps1/release.py --patch TheBistro-PS1-English-1.0.0.patch
+python -I tools/ps1/release.py --patch TheBistro-PS1-English-1.1.0.patch
 ```
 
 A complete build from the original disc also requires the translation files and the descriptions of the pictures, which are not
@@ -260,6 +262,7 @@ and BIOS files must not be attached or linked.
 - [Creating the English disc image](docs/guide/installing.md)
 - [Playing](docs/guide/playing.md): emulators, controls, Memory Cards, consoles
 - [Troubleshooting and reporting a problem](docs/guide/troubleshooting.md)
+- [Cheat codes](docs/cheats.md): for GameShark and six emulators
 
 ### [Changelog](CHANGELOG.md)
 The contents of each release.
@@ -310,7 +313,7 @@ This project concerns only the PlayStation game. An English edition of the Windo
 
 The program is not digitally signed, so Windows and web browsers may warn about it, as they do for any unsigned download. It does not
 use the network and installs nothing. To verify the download, compare the file's SHA-256 with the value in `SHA256SUMS` on the release
-page (`Get-FileHash .\TheBistro-PS1-English-1.0.0.exe` in PowerShell).
+page (`Get-FileHash .\TheBistro-PS1-English-1.1.0.exe` in PowerShell).
 </details>
 
 ## Credits

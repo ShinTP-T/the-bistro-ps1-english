@@ -1,7 +1,7 @@
 """Apply an English patch to a player's own copy of the disc. One file, Python 3.8 or later, nothing else needed.
 
-usage: python apply.py <patch file> <copy of the game: .cue, .bin or .img> <new folder>
-The copy is only read. The new folder receives the English disc image (BIN and CUE).
+usage: python apply.py <patch file> <copy of the game: .cue, .bin or .img> <new folder> [single]
+The copy is only read. The new folder receives the English disc image (BIN and CUE); with "single", all tracks are written into one BIN file. Other kinds of images: the program for Windows.
 
 The patch holds no data of the game: it lists what to copy from the player's disc and where, and the new bytes of this project.
 Layout (made by patch.py): "PS1PATCH1\\n", one line of JSON, then raw-deflated parts, each with a u32 length in front:
@@ -177,18 +177,28 @@ def run(b, numbers, letters, frames, step=lambda done: None):
             step(k / len(changed))
 
 
+def load_all(path):
+    """-> [(facts, numbers, letters, frames)], one for each version of the game: patches simply stand one after the other"""
+    b, p, found = Path(path).read_bytes(), 0, []
+    try:
+        while p < len(b) or not found:
+            if b[p:p + len(MAGIC)] != MAGIC:
+                raise SystemExit("This is not a patch file." if not found else "The patch file is damaged.")
+            end = b.index(b"\n", p + len(MAGIC))
+            facts, p, parts = json.loads(b[p + len(MAGIC):end]), end + 1, []
+            for _ in range(3):
+                n, = struct.unpack_from("<I", b, p)
+                parts.append(zlib.decompress(b[p + 4:p + 4 + n], -15))
+                p += 4 + n
+            found.append((facts, *parts))
+    except (ValueError, struct.error, zlib.error):
+        raise SystemExit("The patch file is damaged.") from None
+    return found
+
+
 def load(path):
-    """-> facts, numbers, letters, frames"""
-    b = Path(path).read_bytes()
-    if not b.startswith(MAGIC):
-        raise SystemExit("This is not a patch file.")
-    end = b.index(b"\n", len(MAGIC))
-    facts, p, parts = json.loads(b[len(MAGIC):end]), end + 1, []
-    for _ in range(3):
-        n, = struct.unpack_from("<I", b, p)
-        parts.append(zlib.decompress(b[p + 4:p + 4 + n], -15))
-        p += 4 + n
-    return (facts, *parts)
+    """-> facts, numbers, letters, frames of the first version"""
+    return load_all(path)[0]
 
 
 def cue_files(cue):
@@ -207,8 +217,8 @@ def cue_files(cue):
     return names
 
 
-def source(path, facts):
-    """The player's copy -> all tracks as one row of bytes"""
+def source(path, patches):
+    """The player's copy -> all tracks as one row of bytes, the patches for discs of this size"""
     path = Path(path)
     if not path.is_file():
         raise SystemExit(f"The file does not exist: {path}")
@@ -226,10 +236,36 @@ def source(path, facts):
     for f in files:
         if not f.is_file():
             raise SystemExit(f"{f.name}, named in the CUE file, is missing.")
-    want = sum(t["size"] for t in facts["tracks"])
-    if sum(f.stat().st_size for f in files) != want:
-        raise SystemExit(f"This copy cannot be used. All tracks together must have {want:,} bytes. Select the CUE file of a complete copy of the disc.")
-    return bytearray(b"".join(f.read_bytes() for f in files))
+    have, sizes = sum(f.stat().st_size for f in files), [size(p) for p in patches]
+    if have not in sizes:
+        raise SystemExit(f"This copy cannot be used. All tracks together must have {' or '.join(f'{x:,}' for x in sorted(set(sizes)))} bytes. "
+                         "Select the CUE file of a complete copy of the disc.")
+    return bytearray(b"".join(f.read_bytes() for f in files)), [p for p, x in zip(patches, sizes) if x == have]
+
+
+def size(patch):
+    return sum(t["size"] for t in patch[0]["tracks"])
+
+
+def choose(disc, patches):
+    """The patch whose original this copy is; it stops with the reason if there is none"""
+    reason, best = "", 0                                             # told about the version that fits best
+    for patch in patches:
+        at = 0
+        for k, t in enumerate(patch[0]["tracks"], 1):
+            have = hashlib.sha1(memoryview(disc)[at:at + t["size"]]).hexdigest()
+            at += t["size"]
+            if have == t["result"] != t["sha1"]:
+                raise SystemExit("This copy is already in English.")
+            if have in patch[0].get("earlier", {}):
+                raise SystemExit(f"This is the English image of version {patch[0]['earlier'][have]}. For the update, select the original Japanese copy.")
+            if have != t["sha1"]:
+                if k > best:
+                    reason, best = f"Track {k} of this copy differs from the known disc ({patch[0]['serial'] if k > 1 else ' / '.join(p[0]['serial'] for p in patches)}). Nothing was written.", k
+                break
+        else:
+            return patch
+    raise SystemExit(reason)
 
 
 def write(out, files):
@@ -252,39 +288,59 @@ def write(out, files):
         raise
 
 
+def one_file(cue, sizes, name):
+    """The CUE file for one BIN with all tracks: one FILE line, every time counted from the start of the disc image"""
+    out, k = [f'FILE "{name}" BINARY'], -1
+    for line in cue.splitlines():
+        if not line.strip() or re.match(r"\s*FILE\s", line):
+            continue
+        k += bool(re.match(r"\s*TRACK\s", line))
+        m = re.search(r"(\d+):(\d+):(\d+)\s*$", line)
+        if m:
+            at = sum(sizes[:k]) // RAW + (int(m[1]) * 60 + int(m[2])) * 75 + int(m[3])
+            line = f"{line[:m.start()]}{at // 4500:02}:{at // 75 % 60:02}:{at % 75:02}"
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5) or sys.argv[4:] not in ([], ["single"]):
         raise SystemExit(__doc__)
-    facts, *parts = load(sys.argv[1])
+    patches = load_all(sys.argv[1])
     out = Path(sys.argv[3]).absolute()
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise SystemExit("The new folder already contains files. Select another folder.")
     parent = next((p for p in (out, *out.parents) if p.is_dir()), None)
     if parent is None:
         raise SystemExit(f"The drive or folder does not exist: {out}")
-    if shutil.disk_usage(parent).free < sum(t["size"] for t in facts["tracks"]) + (1 << 20):
+    if shutil.disk_usage(parent).free < max(map(size, patches)) + (1 << 20):
         raise SystemExit("There is not enough free space for the English disc image.")
-    print(facts["title"], facts["version"])
-    disc, at, tracks = source(sys.argv[2], facts), 0, []
+    print(patches[0][0]["title"], patches[0][0]["version"])
+    disc, fitting = source(sys.argv[2], patches)
+    facts, *parts = choose(disc, fitting)
+    at, tracks = 0, []
     for t in facts["tracks"]:
         tracks.append(disc[at:at + t["size"]])
         at += t["size"]
-        have = hashlib.sha1(tracks[-1]).hexdigest()
-        if have == t["result"] != t["sha1"]:
-            raise SystemExit("This copy is already in English.")
-        if have != t["sha1"]:
-            raise SystemExit(f"Track {len(tracks)} of this copy differs from the known disc ({facts['serial']}). Nothing was written.")
-    print("The copy is correct. Working ...")
+    print(f"The copy is correct ({facts['serial']}). Working ...")
     run(tracks[0], *parts, step=lambda x: print(f"\r{x:4.0%}", end="", flush=True))
     print("\r100%")
     if hashlib.sha1(tracks[0]).hexdigest() != facts["tracks"][0]["result"]:
         raise SystemExit("The result is not correct. Nothing was written.")
-    write(out, [(t["name"], b) for t, b in zip(facts["tracks"], tracks)] + [(facts["cue_name"], facts["cue"].replace("\n", "\r\n").encode("ascii"))])
+    names, cue = [t["name"] for t in facts["tracks"]], facts["cue"]
+    if len(sys.argv) == 5 and len(tracks) > 1:
+        name = Path(facts["cue_name"]).stem + ".bin"
+        names, cue, tracks = [name], one_file(cue, [len(b) for b in tracks], name), [b"".join(tracks)]
+    write(out, [*zip(names, tracks), (facts["cue_name"], cue.replace("\n", "\r\n").encode("ascii"))])
     print("Finished:", out / facts["cue_name"])
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["-h"], ["--help"]):
+        raise SystemExit(__doc__)
     try:
         main()
+    except (ValueError, KeyError, IndexError, TypeError, struct.error, zlib.error):
+        raise SystemExit("The patch file is damaged. Nothing was written.") from None
     except OSError as e:
         raise SystemExit(f"The image could not be created: {e.strerror or e}{f' ({e.filename})' if e.filename else ''}")

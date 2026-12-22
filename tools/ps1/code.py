@@ -4,9 +4,10 @@ usage: code.py <program.EXE> dis <address> <number of instructions>
        code.py <program.EXE> refs <address> ...       instructions that read, write or form the address (lui + low half, or from gp), pointers to it
        code.py <program.EXE> calls <address> ...      every call of a function with the instructions that prepare it
        code.py <program.EXE> twin <other.EXE> <address> ...   the same variable or function in a sister program (found through equal code around its users)
-Paths without a folder are looked up in private-extracted/files/EXE."""
+Paths without a folder are looked up in private-extracted/files; the ending .EXE may be left out."""
 import struct
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 from capstone import CS_ARCH_MIPS, CS_MODE_LITTLE_ENDIAN, CS_MODE_MIPS32, Cs
@@ -19,11 +20,14 @@ class Program:
     def __init__(self, path):
         path = Path(path)
         if not path.exists():
-            path = Path(__file__).resolve().parents[2] / "private-extracted/files/EXE" / path.with_suffix(".EXE").name
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import game                                                       # only for this search
+            files = game.FILES
+            path = next((p for p in sorted(files.rglob("*")) if p.name.upper() in (path.name.upper(), path.name.upper() + ".EXE")), path)
         b = path.read_bytes()
         self.base, size = struct.unpack_from("<II", b, 0x18)
         self.words = struct.unpack_from(f"<{min(size, len(b) - 2048) // 4}I", b, 2048)
-        self.gp = 0
+        self.gp, self.users, self.pointers = 0, None, None
         for w, x in zip(self.words, self.words[1:]):
             if w >> 16 == 0x3C1C and x >> 16 == 0x279C:                       # lui gp / addiu gp: the start-up code
                 self.gp = ((w & 0xFFFF) << 16) + ((x & 0xFFFF) ^ 0x8000) - 0x8000
@@ -37,23 +41,33 @@ class Program:
         for i in range((address - self.base) // 4, (address - self.base) // 4 + count):
             print(f"{self.base + 4 * i:08X} {self.words[i]:08X} {self.text(i)}")
 
+    def index(self):
+        """{address: [(number of the word, kind)]} of all instructions that use an address, made in one pass"""
+        users = defaultdict(list)
+        lui = {}                                                              # register -> (place, upper half) of the last lui
+        for i, w in enumerate(self.words):
+            op, r, imm = w >> 26, w >> 21 & 31, w & 0xFFFF
+            if op in KIND:
+                near = (imm ^ 0x8000) - 0x8000
+                own = self.gp + near if r == 28 and self.gp else None
+                if own is not None:
+                    users[own].append((i, KIND[op]))
+                if r in lui and lui[r][0] > i - 40:
+                    a = lui[r][1] << 16 | imm if op == 13 else (lui[r][1] << 16) + near & 0xFFFFFFFF      # ori has no sign
+                    if a != own:
+                        users[a].append((i, KIND[op]))
+            elif op == 15:
+                lui[w >> 16 & 31] = (i, imm)
+        return users
+
     def refs(self, address):
         """-> list of (kind, address of the instruction)"""
-        high, out = (address + 0x8000) >> 16, []
-        for i, w in enumerate(self.words):
-            op, r = w >> 26, w >> 21 & 31
-            if w == address:
-                out.append(("pointer", self.base + 4 * i))
-            elif op in KIND and r == 28 and self.gp and self.gp + ((w & 0xFFFF) ^ 0x8000) - 0x8000 == address:
-                out.append((KIND[op], self.base + 4 * i))
-            elif op in KIND and w & 0xFFFF == address & 0xFFFF:
-                for j in range(i - 1, max(-1, i - 40), -1):
-                    v = self.words[j]
-                    if v >> 26 == 15 and v >> 16 & 31 == r:
-                        if v & 0xFFFF == high:
-                            out.append((KIND[op], self.base + 4 * i))
-                        break
-        return out
+        if self.users is None:
+            self.users, self.pointers = self.index(), defaultdict(list)
+            for i, w in enumerate(self.words):
+                self.pointers[w].append(i)
+        found = {i: kind for i, kind in self.users.get(address, ())} | {i: "pointer" for i in self.pointers.get(address, ())}
+        return [(found[i], self.base + 4 * i) for i in sorted(found)]
 
     def shape(self, i):
         """The instruction without the parts that differ between sister programs: addresses, offsets from gp"""
@@ -75,7 +89,7 @@ class Program:
         for j in range(i - 1, max(-1, i - 40), -1):
             v = self.words[j]
             if v >> 26 == 15 and v >> 16 & 31 == r:
-                return ((v & 0xFFFF) << 16) + low
+                return ((v & 0xFFFF) << 16) + (w & 0xFFFF if op == 13 else low)
         return None
 
     def twin(self, other, address, around=12):
@@ -120,4 +134,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        raise SystemExit(__doc__)
     main()

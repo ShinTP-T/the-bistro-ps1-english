@@ -1,36 +1,36 @@
 """Overview of the pictures on the disc: contact sheets for finding Japanese lettering, one sheet a file group. Needs Pillow, numpy.
 
-usage: pictures.py <out.png> <scale> <file or start of a path> ... [all]
+usage: pictures.py <out.png> <scale> [file or start of a path] ... [all]
 Shows every picture of these files with its name; pictures with steps in labels.txt are left out unless "all" is given.
 Example for a first survey of a new game: pictures.py work/title.png 1 DATA/TITLE"""
 import sys
 from pathlib import Path
 
+if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+    raise SystemExit(__doc__)
+
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import disc
+import formats
 import labels
-import lz
 
 out, scale = sys.argv[1], float(sys.argv[2])
 wanted = [a for a in sys.argv[3:] if a != "all"]
 d, cells = disc.Disc(), []
-done = set() if "all" in sys.argv else {w.split("@")[0] for b in labels.read(Path(__file__).with_name("labels.txt")) for w in b[0]}
-for f in d.files:
-    if any(f.startswith(w) for w in wanted):
+steps = Path(__file__).with_name("labels.txt")
+done = set() if "all" in sys.argv or not steps.exists() else {w.split("@")[0] for b in labels.read(steps) for w in b[0]}
+for name, _ in formats.tims(d, wanted or ("",)):
+    if name not in done:
         try:
-            pieces = lz.container(d.read(f))
-        except Exception:                                  # not a container
+            im = labels.Canvas(d, [name]).image(1)
+        except Exception as e:                              # a kind of picture that labels.py cannot draw into
+            print(f"{name}: {e}")
             continue
-        for k, (_, b) in enumerate(pieces):
-            if b and b[:4] == b"\x10\0\0\0" and f"{f}#{k}" not in done:
-                try:
-                    im = labels.Canvas(d, [f"{f}#{k}"]).image(1)
-                except Exception as e:                      # a kind of picture that labels.py cannot draw into
-                    print(f"{f}#{k}: {e}")
-                    continue
-                cells.append((f"{f.split('/')[-1]}#{k}", im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), 0)))
+        cells.append((name.split("/")[-1], im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), 0)))
+if not cells:
+    raise SystemExit("no pictures found")
 x = y = row = 0
 place = []
 for name, im in cells:
