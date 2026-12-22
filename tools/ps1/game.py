@@ -3,11 +3,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TITLE = "The Bistro: Masters of Food & Wine"
-EARLIER = {"5041e884b4b0fe404b3d87131fb132b5e9224e56": "1.0.0"}      # SHA-1 of track 1 of the published versions
+EARLIER = {"5041e884b4b0fe404b3d87131fb132b5e9224e56": "1.0.0",       # SHA-1 of track 1 of the published versions
+           "4c06286ffac12a1658e7d0590c8e38f86df25147": "1.1.0"}
+CUT_TAIL = {"DATA/INTERI2.BIN": 2}                                # the game drops so many bytes before the last line end of these texts (table descriptions)
 OWNER = "Syscom Entertainment"
 MANUALS = "manual/bistro_manual.md",                             # published under this name since 1.0.0
 REPO = "the-bistro-ps1-english"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 SERIAL = "SLPS-02294"
 SHORT = "TheBistro-PS1-English"                                # release files
 OUT = "The Bistro - Masters of Food & Wine (English)"      # name of the finished image

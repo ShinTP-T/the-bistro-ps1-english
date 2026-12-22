@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -115,7 +116,7 @@ def main():
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     stem = f"{game.SHORT}-{game.VERSION}"
-    own = {f"{stem}{e}" for e in (".exe", ".patch")} | {"apply.py", "LICENSE.md", "THIRD-PARTY.txt", "README.txt", "SHA256SUMS"}
+    own = {f"{stem}{e}" for e in (".exe", ".patch", "-cheats.zip")} | {"apply.py", "LICENSE.md", "THIRD-PARTY.txt", "README.txt", "SHA256SUMS"}
     own |= {f"{stem}{'' if len(versions) == 1 else '-' + s}{e}" for s in [game.SERIAL, *(o["SERIAL"] for o in getattr(game, "OTHERS", {}).values())] for e in (".xdelta", ".ppf", ".bps")}
     left = sorted({f.name for f in dist.iterdir()} - own)
     if left:
@@ -156,6 +157,16 @@ def main():
     for source, name in ((Path(__file__).with_name("apply.py"), "apply.py"), (ROOT / "LICENSE.md", "LICENSE.md"), (ROOT / "docs" / "third_party.md", "THIRD-PARTY.txt"), (ROOT / "docs" / "release_readme.txt", "README.txt")):
         shutil.copyfile(source, dist / name)
         files.append(dist / name)
+    cheats = [ROOT / "docs" / "cheats.md", *sorted(p for p in (ROOT / "docs" / "cheats").rglob("*") if p.is_file())]
+    if len(cheats) > 1 and cheats[0].exists():                                            # the same bytes every time: fixed order, date and attributes
+        with zipfile.ZipFile(dist / f"{stem}-cheats.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            for p in cheats:
+                name = "CHEATS.txt" if p is cheats[0] else p.relative_to(ROOT / "docs").as_posix()
+                info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+                z.writestr(info, p.read_bytes())                             # as written by cheats.py: ePSXe wants CR LF
+                bad += look(name, p.read_bytes(), rx)
+        files.append(dist / f"{stem}-cheats.zip")
     for f in files:
         bad += look(f.name, f.read_bytes(), rx)
     if bad:

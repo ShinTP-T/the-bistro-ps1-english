@@ -17,7 +17,7 @@ Unsigned programs are occasionally reported by mistake. The SHA-256 of the file 
 release page:
 
 ```powershell
-Get-FileHash .\TheBistro-PS1-English-1.1.0.exe
+Get-FileHash .\TheBistro-PS1-English-1.1.1.exe
 ```
 
 If the values differ, the file must not be run and should be downloaded again from the release page.

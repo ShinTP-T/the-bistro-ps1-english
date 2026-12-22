@@ -23,7 +23,7 @@ support. ZIP archives are unpacked by the program itself; 7Z and RAR archives ar
 
 ## Windows program
 
-1. Download `TheBistro-PS1-English-1.1.0.exe` from [the latest release](../../../../releases/latest) and start it. The program is not
+1. Download `TheBistro-PS1-English-1.1.1.exe` from [the latest release](../../../../releases/latest) and start it. The program is not
    digitally signed. If Windows shows the message "Windows protected your PC", choose **More info** > **Run anyway**.
 2. Under **Copy of the game**, choose **Browse...** and select the copy, or drop the file on the window. The copy is read and verified at
    once, and the program shows whether it is the supported edition.
@@ -45,19 +45,19 @@ The program can also be used from a command prompt. `/format` accepts `cue`, `ch
 written.
 
 ```
-TheBistro-PS1-English-1.1.0.exe /source "<copy of the game>" /out "<new folder>" /format chd
+TheBistro-PS1-English-1.1.1.exe /source "<copy of the game>" /out "<new folder>" /format chd
 ```
 
 The program does not use the network, installs nothing and requires no administrator rights.
 
 ## Python program
 
-For systems other than Windows, `apply.py` and `TheBistro-PS1-English-1.1.0.patch` are downloaded from
+For systems other than Windows, `apply.py` and `TheBistro-PS1-English-1.1.1.patch` are downloaded from
 [the latest release](../../../../releases/latest) into one folder. A terminal is opened in that folder and the following command is
 entered. On some systems the command is `python3` instead of `python`.
 
 ```
-python apply.py TheBistro-PS1-English-1.1.0.patch "<copy of the game>.cue" "<new folder>"
+python apply.py TheBistro-PS1-English-1.1.1.patch "<copy of the game>.cue" "<new folder>"
 ```
 
 Both programs create the identical BIN and CUE files. With the additional word `single` at the end of the command, all tracks are written
@@ -70,9 +70,9 @@ store the changed bytes of the disc and therefore also hold parts of changed gam
 
 | File | Tested with |
 |---|---|
-| `TheBistro-PS1-English-1.1.0.xdelta` | xdelta3 3.0.11, RomPatcher.js |
-| `TheBistro-PS1-English-1.1.0.ppf` (PPF 3.0) | RomPatcher.js |
-| `TheBistro-PS1-English-1.1.0.bps` | Flips 198, RomPatcher.js |
+| `TheBistro-PS1-English-1.1.1.xdelta` | xdelta3 3.0.11, RomPatcher.js |
+| `TheBistro-PS1-English-1.1.1.ppf` (PPF 3.0) | RomPatcher.js |
+| `TheBistro-PS1-English-1.1.1.bps` | Flips 198, RomPatcher.js |
 
 These files apply to **track 1 only**, the BIN file of 105,306,096 bytes. A copy with all tracks in one file cannot be used with them.
 
@@ -84,10 +84,10 @@ These files apply to **track 1 only**, the BIN file of 105,306,096 bytes. A copy
 With xdelta3, the command for step 2 is:
 
 ```
-xdelta3 -d -s "<original track 1>.bin" TheBistro-PS1-English-1.1.0.xdelta "<new track 1>.bin"
+xdelta3 -d -s "<original track 1>.bin" TheBistro-PS1-English-1.1.1.xdelta "<new track 1>.bin"
 ```
 
-The SHA-1 of the English track 1 is `4c06286ffac12a1658e7d0590c8e38f86df25147`. An IPS file is not available, because that format
+The SHA-1 of the English track 1 is `bb300c635c449744af691ca52bb2dd4f1b73590d`. An IPS file is not available, because that format
 cannot address data beyond the first 16 MB of a file.
 
 ### Applying the PPF file while the disc is loaded
@@ -116,7 +116,7 @@ Other patch programs and databases often use CRC32 or MD5. The values for track 
 | Track 1 | Size in bytes | CRC32 | MD5 |
 |---|---|---|---|
 | Original | 105,306,096 | `d0e7d4d9` | `3bf9a935d991059bfb8e96d2cde6f430` |
-| English | 105,306,096 | `6c258e4e` | `c62b1caf3b9f946e2290853f27732c68` |
+| English | 105,306,096 | `e6fc5efa` | `53788f2572e18a3563596631d5b9f89b` |
 
 ## Updating
 

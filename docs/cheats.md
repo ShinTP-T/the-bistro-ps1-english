@@ -137,7 +137,7 @@ D0010448 0008
 
 ## Files for emulators
 
-The folder [cheats](cheats) contains the same codes as ready-made files.
+The folder [cheats](cheats) contains the same codes as ready-made files. They are also in the file `-cheats.zip` of [the latest release](../../../releases/latest).
 
 | Folder | Program |
 |---|---|

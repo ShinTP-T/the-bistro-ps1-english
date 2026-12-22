@@ -263,6 +263,9 @@ def build(rows, names=None, pictures=None):
             if survey.sha(old[k][1]) != sha:
                 raise SystemExit(f"{path}#{k}: the original text is another one")
             new[k] = lines(en)
+            lost = getattr(game, "CUT_TAIL", {}).get(path, 0)            # the game cuts the end of these texts: blanks take the damage
+            if lost and new[k].endswith(b"\r\n"):
+                new[k] = new[k][:-2] + font.encode(" ") * lost + b"\r\n"
             tail = old[k][1][len(old[k][1].rstrip(b"\0")):]           # keep zeros at the end
             new[k] += tail
             if not check(f"{path}#{k}", old[k][1], new[k], en, glyphs):

@@ -5,7 +5,7 @@
 # The Bistro: Masters of Food & Wine
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download the English Edition 1.1.0</b></a> &nbsp;&middot;&nbsp;
+  <a href="../../releases/latest"><b>Download the English Edition 1.1.1</b></a> &nbsp;&middot;&nbsp;
   PlayStation (emulators; not yet tested on a console) &nbsp;&middot;&nbsp;
   English &nbsp;&middot;&nbsp;
   <a href="LICENSE.md">Licence: MIT and CC BY 4.0</a>
@@ -49,7 +49,7 @@ from a copy of the game that the player owns.
 
 | Step | Procedure |
 |---|---|
-| **1. Download** | Download `TheBistro-PS1-English-1.1.0.exe` from [the latest release](../../releases/latest). |
+| **1. Download** | Download `TheBistro-PS1-English-1.1.1.exe` from [the latest release](../../releases/latest). |
 | **2. Start the program** | The program is not digitally signed. If Windows shows the message "Windows protected your PC", choose **More info** > **Run anyway**. |
 | **3. Select the copy of the game** | Choose **Browse...** and select the copy, or drop the file on the window. The copy is verified and never changed. |
 | **4. Create the image** | Select a format (BIN and CUE, CHD, one BIN and CUE, or IMG and CCD) and choose **Create image**. The English disc image is written to a new folder within a few seconds. |
@@ -229,7 +229,7 @@ The source of the patch programs and of the build is in `installer/` and `tools/
 reproduces the published Windows program from the published patch, which must be in the current folder:
 
 ```powershell
-python -I tools/ps1/release.py --patch TheBistro-PS1-English-1.1.0.patch
+python -I tools/ps1/release.py --patch TheBistro-PS1-English-1.1.1.patch
 ```
 
 A complete build from the original disc also requires the translation files and the descriptions of the pictures, which are not
@@ -313,7 +313,7 @@ This project concerns only the PlayStation game. An English edition of the Windo
 
 The program is not digitally signed, so Windows and web browsers may warn about it, as they do for any unsigned download. It does not
 use the network and installs nothing. To verify the download, compare the file's SHA-256 with the value in `SHA256SUMS` on the release
-page (`Get-FileHash .\TheBistro-PS1-English-1.1.0.exe` in PowerShell).
+page (`Get-FileHash .\TheBistro-PS1-English-1.1.1.exe` in PowerShell).
 </details>
 
 ## Credits

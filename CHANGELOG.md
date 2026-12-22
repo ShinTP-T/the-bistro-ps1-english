@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.1.1] - 2026-12-22
+
+This version corrects the table descriptions on one settings screen. Players who already use version 1.1.0 can continue with it; the
+error affects no other screen that was tested.
+
+### Updating
+
+- The English image is created anew from the original Japanese copy, in a new folder. The patch programs recognise and refuse an English
+  image, also one of version 1.0.0 or 1.1.0. <!-- X1 -->
+- Saved games of the versions 1.0.0 and 1.1.0 on a Memory Card can be continued. <!-- X2 -->
+- Save states of emulators from the older versions must not be loaded, because they contain the text of those versions. <!-- X3 -->
+
+### Cheat codes
+
+- The five cheat codes can also be downloaded from the release page as one ZIP file. <!-- F1 X6 -->
+
+### Corrected
+
+- The 18 descriptions under Interior > Table Color were shown without their last one or two characters, for example "with brown
+  stripe" instead of "with brown stripes." They are complete now. The versions 1.0.0 and 1.1.0 have this error. <!-- D1 X4 -->
+
+### Known limits
+
+- The English Edition has not been tested on a console. <!-- X5 -->
+- Signs in the background, small magazine covers, voices and songs remain in Japanese. <!-- X5 -->
+
 ## [1.1.0] - 2026-12-22
 
 This version revises the English text after a second complete reading and gives the Windows program a new window
@@ -78,5 +104,6 @@ The first public release of the English Edition: a complete English translation 
 - The patch is available as a program for Windows and as a Python program for other systems. Both create the identical image.
 - The patch is also available in the formats xdelta, PPF and BPS for the data track.
 
+[1.1.1]: https://github.com/ShinTP-T/the-bistro-ps1-english/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ShinTP-T/the-bistro-ps1-english/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ShinTP-T/the-bistro-ps1-english/releases/tag/v1.0.0
