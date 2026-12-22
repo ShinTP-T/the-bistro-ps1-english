@@ -321,8 +321,10 @@ carried out with an AI assistant (Anthropic's Claude, in Claude Code), under the
 
 English editions of related games are also available:
 [*The Bistro*](https://github.com/ShinTP-T/the-bistro-english),
-[*The Bistro: Challenge Taiwan*](https://github.com/ShinTP-T/challenge-taiwan-english) and
-[*The Bistro 2*](https://github.com/ShinTP-T/the-bistro-2-english).
+[*The Bistro: Challenge Taiwan*](https://github.com/ShinTP-T/challenge-taiwan-english),
+[*The Bistro 2*](https://github.com/ShinTP-T/the-bistro-2-english),
+[*Only You: Hostess Club King*](https://github.com/ShinTP-T/only-you-english) and
+[*3,000-Year Diner*](https://github.com/ShinTP-T/3000-year-diner-english).
 
 ## Licence
 
